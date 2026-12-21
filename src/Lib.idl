@@ -1,0 +1,24 @@
+-- quickcheck: testing properties on many random inputs, and shrinking a
+-- failing input to a small one. A port of Rust's `quickcheck` crate, version
+-- 1.0.3.
+--
+--   use Clover (forAll, vector, int, fromBool, quickcheck)
+--   use Std.Collections.Vector as V
+--
+--   @test
+--   reverseTwiceIsTheSame : () -> () ! {Test, Random, Process}
+--   reverseTwiceIsTheSame u =
+--     quickcheck (forAll (vector int) (\xs -> fromBool (V.reverse (V.reverse xs) == xs)))
+
+@pub
+use Clover.Shrinks.*
+@pub
+use Clover.Shrinks.Shrinks.*
+@pub
+use Clover.Shown.*
+@pub
+use Clover.Arbitrary.*
+@pub
+use Clover.Tester.*
+@pub
+use Clover.Tester.Status.*

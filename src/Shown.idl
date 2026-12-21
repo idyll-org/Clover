@@ -1,0 +1,90 @@
+-- How a failing test's arguments are written: as the crate lists them, and
+-- as `display` wrote them where this package began. Numbers, `Bool`s, `()`
+-- and floats as `Display` writes them; a string and a character as they are;
+-- `Just(1)`, `None`, `Ok(1)`, `Err(e)`; a vector `[1, 2]`, a list `[1; 2]`
+-- (`[;]` when empty) and an array `#[1, 2]`; a tuple `(1, x, c)`.
+--
+-- Copyright Andrew Gallant and the quickcheck contributors, and the Idyll
+-- port's authors. Dual-licensed under MIT or the Unlicense: see COPYRIGHT.
+
+use Std.Collections.Vector (Vector)
+use Std.Collections.Vector as V
+use Std.String as S
+
+@pub
+trait Shown (a : Type) where
+  shown : (x : [] a) -> String
+  -- What goes between a tuple's parentheses: the value, or a tuple's
+  -- items, so that `(1, 2, 3)`, which is `(1, (2, 3))`, is written flat.
+  shownItems : (x : [] a) -> String
+  shownItems x = shown x
+
+instance Shown Int where
+  shown n = display n
+
+instance Shown Int8 where
+  shown n = display n
+
+instance Shown Int16 where
+  shown n = display n
+
+instance Shown Int32 where
+  shown n = display n
+
+instance Shown UInt8 where
+  shown n = display n
+
+instance Shown UInt16 where
+  shown n = display n
+
+instance Shown UInt32 where
+  shown n = display n
+
+instance Shown UInt64 where
+  shown n = display n
+
+instance Shown Float where
+  shown f = display f
+
+instance Shown Float32 where
+  shown f = display f
+
+instance Shown Bool where
+  shown b = display b
+
+instance Shown Char where
+  shown c = display c
+
+instance Shown String where
+  shown s = s
+
+instance Shown () where
+  shown u = "()"
+
+instance Shown a => Shown b => Shown (a, b) where
+  shown p = "(" ++ shownItems p ++ ")"
+  shownItems p = case p of (x, y) -> shown x ++ ", " ++ shownItems y
+
+instance Shown a => Shown (Maybe a) where
+  shown m =
+    case m of
+      Just x -> "Just(" ++ shown x ++ ")"
+      Nothing -> "None"
+
+instance Shown a => Shown b => Shown (Result a b) where
+  shown r =
+    case r of
+      Ok x -> "Ok(" ++ shown x ++ ")"
+      Err e -> "Err(" ++ shown e ++ ")"
+
+instance Shown a => Shown (Vector a) where
+  shown v = "[" ++ S.join ", " (V.toList (V.map (\(x : a) -> shown x) v)) ++ "]"
+
+instance Shown a => Shown (List a) where
+  shown l =
+    case l of
+      Nil -> "[;]"
+      xs -> "[" ++ S.join "; " (V.toList (V.map (\(x : a) -> shown x) (V.fromList xs))) ++ "]"
+
+instance Shown a => Shown (Array a) where
+  shown xs = "#[" ++ S.join ", " (V.toList (V.map (\(x : a) -> shown x) (V.fromArray xs))) ++ "]"

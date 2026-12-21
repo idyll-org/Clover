@@ -1,0 +1,85 @@
+-- Lazy sequences of smaller values: what the crate's shrinkers, which are
+-- iterators, yield. Only as much of one is built as a search looks at.
+--
+-- Copyright Andrew Gallant and the quickcheck contributors, and the Idyll
+-- port's authors. Dual-licensed under MIT or the Unlicense: see COPYRIGHT.
+
+use Std.Collections.Vector (Vector)
+use Std.Collections.Vector as V
+
+-- A value, and the rest when asked for; or nothing more.
+@pub
+data Shrinks (a : Type) : Type where
+  Done : Shrinks a
+  More : a -> (() -> Shrinks a) -> Shrinks a
+
+@pub
+noShrinks : {a : Type} -> Shrinks a
+noShrinks = Shrinks.Done
+
+@pub
+oneShrink : {a : Type} -> (x : a) -> Shrinks a
+oneShrink x = Shrinks.More x (\(u : ()) -> Shrinks.Done)
+
+-- The values of `xs`, in order.
+@pub
+shrinksOf : {a : Type} -> (xs : Vector a) -> Shrinks a
+shrinksOf xs = shrinksFrom xs 0
+
+@terminating
+shrinksFrom : {a : Type} -> (xs : Vector a) -> (k : Int) -> Shrinks a
+shrinksFrom xs k =
+  case V.get xs k of
+    Just x -> Shrinks.More x (\(u : ()) -> shrinksFrom xs (k + 1))
+    Nothing -> Shrinks.Done
+
+-- `f` of each value.
+@pub
+@terminating
+mapShrinks : {a b : Type} -> (f : (x : a) -> b) -> (s : Shrinks a) -> Shrinks b
+mapShrinks f s =
+  case s of
+    Shrinks.Done -> Shrinks.Done
+    Shrinks.More x rest -> Shrinks.More (f x) (\(u : ()) -> mapShrinks f (rest ()))
+
+-- The values `keep` gives `Just` for, unwrapped.
+@pub
+@terminating
+filterMapShrinks : {a b : Type} -> (keep : (x : a) -> Maybe b) -> (s : Shrinks a) -> Shrinks b
+filterMapShrinks keep s =
+  case s of
+    Shrinks.Done -> Shrinks.Done
+    Shrinks.More x rest ->
+      case keep x of
+        Just y -> Shrinks.More y (\(u : ()) -> filterMapShrinks keep (rest ()))
+        Nothing -> filterMapShrinks keep (rest ())
+
+-- `a`'s values, then `b ()`'s.
+@pub
+@terminating
+appendShrinks : {a : Type} -> (s : Shrinks a) -> (b : (u : ()) -> Shrinks a) -> Shrinks a
+appendShrinks s b =
+  case s of
+    Shrinks.Done -> b ()
+    Shrinks.More x rest -> Shrinks.More x (\(u : ()) -> appendShrinks (rest ()) b)
+
+-- The first value `test` accepts.
+@pub
+@terminating
+findShrink : {a : Type} -> (test : (x : a) -> Bool ! e) -> (s : Shrinks a) -> Maybe a ! e
+findShrink test s =
+  case s of
+    Shrinks.Done -> Nothing
+    Shrinks.More x rest -> if test x then Just x else findShrink test (rest ())
+
+-- Every value, eagerly: for looking at a short sequence.
+@pub
+shrinksToVector : {a : Type} -> (s : Shrinks a) -> Vector a
+shrinksToVector s = collectShrinks s V.empty
+
+@terminating
+collectShrinks : {a : Type} -> (s : Shrinks a) -> (acc : Vector a) -> Vector a
+collectShrinks s acc =
+  case s of
+    Shrinks.Done -> acc
+    Shrinks.More x rest -> collectShrinks (rest ()) (V.pushBack acc x)
