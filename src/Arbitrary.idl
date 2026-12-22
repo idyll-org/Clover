@@ -52,10 +52,7 @@ coin u = bitAnd (nextInt ()) 1 == 1
 --
 -- Generating may perform `Random` and nothing else.
 @pub
-record Arbitrary a = {
-  arbitrary : (g : Gen) -> a ! Random,
-  shrink : (x : a) -> Shrinks a
-  }
+record Arbitrary a = { arbitrary : (g : Gen) -> a ! Random, shrink : (x : a) -> Shrinks a }
 
 -- A value of `a`, from `g`.
 @pub
@@ -89,7 +86,7 @@ mapArbitrary to from a =
   Arbitrary {
     arbitrary = \(g : Gen) -> to (a.arbitrary g),
     shrink = \(v : y) -> mapShrinks to (a.shrink (from v))
-    }
+  }
 
 -- `a`, never shrunk.
 @pub
@@ -106,7 +103,7 @@ bool =
   Arbitrary {
     arbitrary = \(g : Gen) -> coin (),
     shrink = \(b : Bool) -> if b then oneShrink False else noShrinks
-    }
+  }
 
 @pub
 maybe : {x : Type} -> (a : Arbitrary x) -> Arbitrary (Maybe x)
@@ -117,7 +114,7 @@ maybe a =
       case m of
         Nothing -> noShrinks
         Just v -> More Nothing (\(u : ()) -> mapShrinks (\(w : x) -> Just w) (a.shrink v))
-    }
+  }
 
 @pub
 result : {x y : Type} -> (a : Arbitrary x) -> (b : Arbitrary y) -> Arbitrary (Result y x)
@@ -128,7 +125,7 @@ result a b =
       case r of
         Ok v -> mapShrinks (\(w : x) -> Ok w) (a.shrink v)
         Err e -> mapShrinks (\(w : y) -> Err w) (b.shrink e)
-    }
+  }
 
 @pub
 tuple2 : {x y : Type} -> (a : Arbitrary x) -> (b : Arbitrary y) -> Arbitrary (x, y)
@@ -140,7 +137,7 @@ tuple2 a b =
         (v, w) ->
           appendShrinks (mapShrinks (\(v2 : x) -> (v2, w)) (a.shrink v)) (\(u : ()) ->
             mapShrinks (\(w2 : y) -> (v, w2)) (b.shrink w))
-    }
+  }
 
 @pub
 tuple3
@@ -163,7 +160,7 @@ tuple3 a b c =
           in let
             third = \(u : ()) -> mapShrinks (\(s2 : z) -> (v, w, s2)) (c.shrink s)
           in appendShrinks first (\(u : ()) -> appendShrinks (second ()) third)
-    }
+  }
 
 @pub
 tuple4
@@ -192,7 +189,7 @@ tuple4 a b c d =
             fourth = \(u : ()) -> mapShrinks (\(r2 : q) -> (v, w, s, r2)) (d.shrink r)
           in appendShrinks first (\(u : ()) ->
             appendShrinks (second ()) (\(u2 : ()) -> appendShrinks (third ()) fourth))
-    }
+  }
 
 -- --- collections -------------------------------------------------------------------------
 
@@ -261,7 +258,7 @@ vector a =
   Arbitrary {
     arbitrary = \(g : Gen) -> V.map (\(i : Int) -> a.arbitrary g) (V.range 0 (collectionSize g)),
     shrink = \(v : Vector x) -> vectorShrinks a.shrink v
-    }
+  }
 
 @pub
 list : {x : Type} -> (a : Arbitrary x) -> Arbitrary (List x)
@@ -353,7 +350,7 @@ integer problems convert shrinker =
     arbitrary = \(g : Gen) ->
       if below 10 == 0 then pick problems (convert 0) else convert (nextInt ()),
     shrink = shrinker
-    }
+  }
 
 minInt : Int
 minInt = 0 - 9223372036854775807 - 1
@@ -507,7 +504,7 @@ float =
     arbitrary = \(g : Gen) -> genFloat 1024 maxFloat,
     shrink = \(f : Float) ->
       mapShrinks (\(n : Int) -> toFloat n) (signedShrinks minInt (truncateToInt f))
-    }
+  }
 
 @pub
 float32 : Arbitrary Float32
@@ -517,7 +514,7 @@ float32 =
     shrink = \(f : Float32) ->
       mapShrinks (\(n : Int32) ->
         toFloat32 (toFloat n)) (signedShrinks minInt32 (truncateToInt32 f))
-    }
+  }
 
 -- --- text --------------------------------------------------------------------------------
 
@@ -622,4 +619,4 @@ string =
       mapShrinks
         (\(cs : Vector Char) -> charsToString (V.toArray cs))
         (vectorShrinks charShrinks (V.fromArray (stringToChars s)))
-    }
+  }
