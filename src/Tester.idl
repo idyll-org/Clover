@@ -21,11 +21,7 @@ data Status = Pass | Fail | Discard
 -- What one test came to: its status, the arguments it was given, and an
 -- error message, if it failed with one.
 @pub
-record TestResult = {
-  status : Status,
-  arguments : Vector String,
-  err : Maybe String
-  }
+record TestResult = { status : Status, arguments : Vector String, err : Maybe String }
 
 -- A result's status.
 @pub
@@ -105,9 +101,7 @@ failedMessage r =
 
 -- A test to run many times: given a generator, one result.
 @pub
-record Property = {
-  run : (g : Gen) -> TestResult ! Random
-  }
+record Property = { run : (g : Gen) -> TestResult ! Random }
 
 -- One run of `p`, on `g`.
 @pub
@@ -156,7 +150,7 @@ forAllShown a show test =
             Just smaller -> smaller
             Nothing -> r)
         _ -> r
-    }
+  }
 
 -- The property that `test` holds for values of `a`.
 @pub
@@ -204,12 +198,7 @@ forAll3 a b c test =
 
 -- How many tests to run, and on what.
 @pub
-record QuickCheck = {
-  tests : Int,
-  maxTests : Int,
-  minTestsPassed : Int,
-  generator : Gen
-  }
+record QuickCheck = { tests : Int, maxTests : Int, minTestsPassed : Int, generator : Gen }
 
 envInt : (name : String) -> (fallback : Int) -> Int ! Process
 envInt name fallback =
@@ -239,7 +228,7 @@ quickCheck u =
     maxTests = if maxTests > tests then maxTests else tests,
     minTestsPassed = minPassed,
     generator = gen size
-    }
+  }
 
 @pub
 setTests : (n : Int) -> (q : QuickCheck) -> QuickCheck
