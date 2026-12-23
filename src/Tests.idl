@@ -21,7 +21,9 @@ digit i = stringByteAt cases i - 48
 
 @terminating
 numFrom : Int -> Int -> Int -> Int -> Int
-numFrom i n k acc = if k >= n then acc else numFrom i n (k + 1) (acc * 64 + digit (i + k))
+numFrom i n k acc
+  | k >= n = acc
+  | otherwise = numFrom i n (k + 1) (acc * 64 + digit (i + k))
 
 -- A base-64 number of `n` digits at `i`, and where the next field starts.
 num : Int -> Int -> (Int, Int)
@@ -33,10 +35,9 @@ str i = let len = fst (num i 3) in (stringSlice cases (i + 3) (i + 3 + len), i +
 
 @terminating
 strsFrom : Int -> Int -> Int -> Vector String -> (Vector String, Int)
-strsFrom count k at acc =
-  if k >= count
-    then (acc, at)
-    else case str at of (s, next) -> strsFrom count (k + 1) next (V.pushBack acc s)
+strsFrom count k at acc
+  | k >= count = (acc, at)
+  | otherwise = case str at of (s, next) -> strsFrom count (k + 1) next (V.pushBack acc s)
 
 -- A list of strings, its count first.
 strs : Int -> (Vector String, Int)
@@ -44,21 +45,21 @@ strs i = let count = num i 3 in strsFrom (fst count) 0 (snd count) V.empty
 
 @terminating
 digitsFrom : String -> Int -> Int -> Int -> Int
-digitsFrom s sign i acc =
-  if i >= stringByteLength s
-    then acc
-    else digitsFrom s sign (i + 1) (acc * 10 + sign * (stringByteAt s i - 48))
+digitsFrom s sign i acc
+  | i >= stringByteLength s = acc
+  | otherwise = digitsFrom s sign (i + 1) (acc * 10 + sign * (stringByteAt s i - 48))
 
 -- A decimal integer, perhaps negative, that an `Int` holds.
 decimal : String -> Int
-decimal s = if S.startsWith "-" s then digitsFrom s (0 - 1) 1 0 else digitsFrom s 1 0 0
+decimal s
+  | S.startsWith "-" s = digitsFrom s (0 - 1) 1 0
+  | otherwise = digitsFrom s 1 0 0
 
 @terminating
 unsignedFrom : String -> Int -> UInt64 -> UInt64
-unsignedFrom s i acc =
-  if i >= stringByteLength s
-    then acc
-    else unsignedFrom s (i + 1) (acc * toUInt64 10 + toUInt64 (stringByteAt s i - 48))
+unsignedFrom s i acc
+  | i >= stringByteLength s = acc
+  | otherwise = unsignedFrom s (i + 1) (acc * toUInt64 10 + toUInt64 (stringByteAt s i - 48))
 
 -- A decimal integer that a `UInt64` holds.
 decimalU64 : String -> UInt64
@@ -66,10 +67,10 @@ decimalU64 s = unsignedFrom s 0 (toUInt64 0)
 
 @terminating
 takeFrom : {a : Type} -> Int -> Int -> Shrinks a -> Vector a -> Vector a
-takeFrom n k t acc =
-  if k >= n
-    then acc
-    else case t of
+takeFrom n k t acc
+  | k >= n = acc
+  | otherwise =
+    case t of
       Done -> acc
       More x rest -> takeFrom n (k + 1) (rest ()) (V.pushBack acc x)
 
@@ -109,10 +110,10 @@ intCase i =
 -- `m * 2^e`, by doubling or halving, as the generator builds it.
 @terminating
 build : {f : Type} -> Mul f => (two : f) -> (half : f) -> (m : f) -> (e : Int) -> f
-build two half m e =
-  if e > 0
-    then build two half (m * two) (e - 1)
-    else if e < 0 then build two half (m * half) (e + 1) else m
+build two half m e
+  | e > 0 = build two half (m * two) (e - 1)
+  | e < 0 = build two half (m * half) (e + 1)
+  | otherwise = m
 
 -- Kind 1: floats.
 floatCase : Int -> (String, Vector String, Vector String, Int)
@@ -181,10 +182,9 @@ intsText : Vector Int32 -> String
 intsText v = S.join "," (V.toList (V.map (\(x : Int32) -> display x) v))
 
 parseInts : String -> Vector Int32
-parseInts s =
-  if s == ""
-    then V.empty
-    else V.map (\(t : String) -> toInt32 (decimal t)) (V.fromList (S.split "," s))
+parseInts s
+  | s == "" = V.empty
+  | otherwise = V.map (\(t : String) -> toInt32 (decimal t)) (V.fromList (S.split "," s))
 
 -- Kind 3: vectors of integers.
 vectorCase : Int -> (String, Vector String, Vector String, Int)
@@ -207,7 +207,9 @@ stringCase i =
   in (fst input, fst expected, shownShrinks (\(s : String) -> s) string (fst input), snd expected)
 
 boolText : Bool -> String
-boolText b = if b then "true" else "false"
+boolText b
+  | b = "true"
+  | otherwise = "false"
 
 showMaybe : Maybe Int32 -> String
 showMaybe m =
@@ -374,10 +376,10 @@ check
   -> Int
   -> Vector (String, Vector String, Vector String)
   -> (Int, Vector (String, Vector String, Vector String))
-check one i n bad =
-  if i >= stringByteLength cases
-    then (n, bad)
-    else case runCase one i of
+check one i n bad
+  | i >= stringByteLength cases = (n, bad)
+  | otherwise =
+    case runCase one i of
       (input, want, got, next) ->
         check one next (n + 1) (if want == got then bad else V.pushBack bad (input, want, got))
 

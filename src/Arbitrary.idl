@@ -34,7 +34,9 @@ genSize g = g.size
 -- One of `xs`, or `Nothing` if there are none.
 @pub
 choose : {a : Type} -> (xs : Vector a) -> Maybe a ! Random
-choose xs = if V.isEmpty xs then Nothing else V.get xs (intBetween 0 (V.len xs))
+choose xs
+  | V.isEmpty xs = Nothing
+  | otherwise = V.get xs (intBetween 0 (V.len xs))
 
 pick : {a : Type} -> (xs : Vector a) -> (fallback : a) -> a ! Random
 pick xs fallback =
@@ -236,12 +238,13 @@ removals
   -> (size : Int)
   -> (offset : Int)
   -> Shrinks (Vector a)
-removals shrinkElem seed size offset =
-  if size == 0
-    then case V.get seed 0 of
+removals shrinkElem seed size offset
+  | size == 0 =
+    case V.get seed 0 of
       Just first -> elements shrinkElem seed 1 (shrinkElem first)
       Nothing -> Done
-    else let
+  | otherwise =
+    let
       smaller = without seed offset size
     in let
       next = offset + size
@@ -281,7 +284,9 @@ unsignedShrinks
   => Divide n
   => (x : [] n)
   -> Shrinks n
-unsignedShrinks x = if x == 0 then noShrinks else More 0 (\(u : ()) -> unsignedFrom x (x / 2))
+unsignedShrinks x
+  | x == 0 = noShrinks
+  | otherwise = More 0 (\(u : ()) -> unsignedFrom x (x / 2))
 
 @terminating
 unsignedFrom
@@ -293,10 +298,14 @@ unsignedFrom
   => (x : [] n)
   -> (i : [] n)
   -> Shrinks n
-unsignedFrom x i = if x - i < x then More (x - i) (\(u : ()) -> unsignedFrom x (i / 2)) else Done
+unsignedFrom x i
+  | x - i < x = More (x - i) (\(u : ()) -> unsignedFrom x (i / 2))
+  | otherwise = Done
 
 magnitude : {n : Type} -> Integer n => PartialOrd n => Sub n => (v : [] n) -> n
-magnitude v = if v < 0 then 0 - v else v
+magnitude v
+  | v < 0 = 0 - v
+  | otherwise = v
 
 -- The crate's `SignedShrinker`, for a signed integer type whose least value is
 -- `least`: zero, `x`'s magnitude if `x` is negative, then `x` less half of it,
@@ -311,10 +320,10 @@ signedShrinks
   => (least : [] n)
   -> (x : [] n)
   -> Shrinks n
-signedShrinks least x =
-  if x == 0
-    then noShrinks
-    else let
+signedShrinks least x
+  | x == 0 = noShrinks
+  | otherwise =
+    let
       half = x / 2
     in let
       rest = \(u : ()) -> signedFrom least x half
@@ -333,10 +342,10 @@ signedFrom
   -> (x : [] n)
   -> (i : [] n)
   -> Shrinks n
-signedFrom least x i =
-  if x == least or magnitude (x - i) < magnitude x
-    then More (x - i) (\(u : ()) -> signedFrom least x (i / 2))
-    else Done
+signedFrom least x i
+  | x == least or magnitude (x - i) < magnitude x =
+    More (x - i) (\(u : ()) -> signedFrom least x (i / 2))
+  | otherwise = Done
 
 -- One in ten from `problems`, otherwise any value of the type.
 integer
@@ -430,14 +439,12 @@ uint64 =
 -- Rust's `f as i64`: towards zero, saturating, and 0 for NaN.
 @pub
 truncateToInt : (f : [] Float) -> Int
-truncateToInt f =
-  if isNaN f
-    then 0
-    else if f >= 9223372036854775807.0
-      then maxInt
-      else if f <= (0.0 - 9223372036854775808.0)
-        then minInt
-        else if f >= 0.0 then floor f else 0 - floor (0.0 - f)
+truncateToInt f
+  | isNaN f = 0
+  | f >= 9223372036854775807.0 = maxInt
+  | f <= (0.0 - 9223372036854775808.0) = minInt
+  | f >= 0.0 = floor f
+  | otherwise = 0 - floor (0.0 - f)
 
 -- Rust's `f as i32`, for a `Float32`.
 @pub
@@ -456,7 +463,9 @@ truncateToInt32 f =
 -- `m * 2^e`, by doubling.
 @terminating
 scaled : (m : Float) -> (e : Int) -> Float
-scaled m e = if e <= 0 then m else scaled (m * 2.0) (e - 1)
+scaled m e
+  | e <= 0 = m
+  | otherwise = scaled (m * 2.0) (e - 1)
 
 nan : Float
 nan = 0.0 / 0.0
@@ -467,7 +476,9 @@ infinity = 1.0 / 0.0
 -- `m * 2^-e`, by halving.
 @terminating
 halved : (m : Float) -> (e : Int) -> Float
-halved m e = if e <= 0 then m else halved (m * 0.5) (e - 1)
+halved m e
+  | e <= 0 = m
+  | otherwise = halved (m * 0.5) (e - 1)
 
 -- The largest finite `Float`: `(2 - 2^-52) * 2^1023`.
 maxFloat : Float
@@ -481,18 +492,11 @@ maxFloat32 = scaled (2.0 - halved 1.0 23) 127
 -- power of two below `maxExp`. The crate's power is fractional; here it is
 -- whole.
 genFloat : (maxExp : Int) -> (maxValue : Float) -> Float ! Random
-genFloat maxExp maxValue =
-  if below 10 == 0
-    then pick (V.fromList #[
-      nan,
-      0.0 - infinity,
-      0.0 - maxValue,
-      0.0 - 0.0,
-      0.0,
-      maxValue,
-      infinity
-    ]) 0.0
-    else let
+genFloat maxExp maxValue
+  | below 10 == 0 =
+    pick (V.fromList #[nan, 0.0 - infinity, 0.0 - maxValue, 0.0 - 0.0, 0.0, maxValue, infinity]) 0.0
+  | otherwise =
+    let
       sign = if coin () then 1.0 else 0.0 - 1.0
     in let mantissa = 1.0 + nextFloat () in sign * scaled mantissa (below maxExp)
 

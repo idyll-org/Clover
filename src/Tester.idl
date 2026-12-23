@@ -279,10 +279,10 @@ quicktestFrom
   -> (tried : Int)
   -> (passedSoFar : Int)
   -> Result TestResult Int ! Random
-quicktestFrom q p tried passedSoFar =
-  if tried >= q.maxTests or passedSoFar >= q.tests
-    then Ok passedSoFar
-    else let
+quicktestFrom q p tried passedSoFar
+  | tried >= q.maxTests or passedSoFar >= q.tests = Ok passedSoFar
+  | otherwise =
+    let
       r = p.run q.generator
     in case r.status of
       Status.Pass -> quicktestFrom q p (tried + 1) (passedSoFar + 1)
