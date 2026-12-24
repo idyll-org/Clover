@@ -79,7 +79,7 @@ takeShrinks : {a : Type} -> Int -> Shrinks a -> Vector a
 takeShrinks n s = takeFrom n 0 s V.empty
 
 shownShrinks : {a : Type} -> (a -> String) -> Arbitrary a -> a -> Vector String
-shownShrinks show a value = V.map show (takeShrinks 120 (shrinkWith a value))
+shownShrinks show a value = value |> shrinkWith a |> takeShrinks 120 |> V.map show
 
 -- Kind 0: integers of every width.
 intCase : Int -> (String, Vector String, Vector String, Int)
@@ -156,16 +156,21 @@ charCase i =
   let
     cp = str i
     expected = strs (snd cp)
-    got = shownShrinks (\(c : Char) -> display (charCode c)) char (charFromCode (decimal (fst cp)))
+    got =
+      cp
+        |> fst
+        |> decimal
+        |> charFromCode
+        |> shownShrinks (\(c : Char) -> display (charCode c)) char
   in (fst cp, fst expected, got, snd expected)
 
 intsText : Vector Int32 -> String
-intsText v = S.join "," (V.toList (V.map (\(x : Int32) -> display x) v))
+intsText v = v |> V.map (\(x : Int32) -> display x) |> V.toList |> S.join ","
 
 parseInts : String -> Vector Int32
 parseInts s
   | s == "" = V.empty
-  | otherwise = V.map (\(t : String) -> toInt32 (decimal t)) (V.fromList (S.split "," s))
+  | otherwise = s |> S.split "," |> V.fromList |> V.map (\(t : String) -> toInt32 (decimal t))
 
 -- Kind 3: vectors of integers.
 vectorCase : Int -> (String, Vector String, Vector String, Int)
@@ -206,8 +211,10 @@ showTriple t = case t of (x, y, z) -> "${x} ${boolText y} ${z}"
 
 showNested : Vector (Vector UInt8) -> String
 showNested vv =
-  S.join ";" (V.toList (V.map (\(v : Vector UInt8) ->
-    S.join "," (V.toList (V.map (\(x : UInt8) -> display x) v))) vv))
+  vv
+    |> V.map (\(v : Vector UInt8) -> S.join "," (V.toList (V.map (\(x : UInt8) -> display x) v)))
+    |> V.toList
+    |> S.join ";"
 
 -- Kind 5: the rest.
 otherCase : Int -> (String, Vector String, Vector String, Int)
@@ -258,7 +265,7 @@ debugResult r =
         Pass -> "Pass"
         Fail -> "Fail"
         Discard -> "Discard"
-    arguments = S.join ", " (V.toList (V.map (\(s : String) -> "\"${s}\"") (testArguments r)))
+    arguments = r |> testArguments |> V.map (\(s : String) -> "\"${s}\"") |> V.toList |> S.join ", "
     err =
       case testErr r of
         Just m -> "Some(\"${m}\")"

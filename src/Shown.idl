@@ -78,7 +78,7 @@ instance Shown a => Shown b => Shown (Result a b) where
       Err e -> "Err(" ++ shown e ++ ")"
 
 instance Shown a => Shown (Vector a) where
-  shown v = "[" ++ S.join ", " (V.toList (V.map (\(x : a) -> shown x) v)) ++ "]"
+  shown v = "[" ++ (v |> V.map (\(x : a) -> shown x) |> V.toList |> S.join ", ") ++ "]"
 
 instance Shown a => Shown (List a) where
   shown l =
