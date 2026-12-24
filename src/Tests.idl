@@ -86,15 +86,10 @@ intCase : Int -> (String, Vector String, Vector String, Int)
 intCase i =
   let
     width = num i 1
-  in let
     input = str (snd width)
-  in let
     expected = strs (snd input)
-  in let
     text = fst input
-  in let
     n = decimal text
-  in let
     got =
       case fst width of
         0 -> shownShrinks (\(x : Int8) -> display x) int8 (toInt8 n)
@@ -120,26 +115,17 @@ floatCase : Int -> (String, Vector String, Vector String, Int)
 floatCase i =
   let
     double = num i 1
-  in let
     special = num (snd double) 1
-  in let
     mantissa = str (snd special)
-  in let
     exponent = str (snd mantissa)
-  in let
     negative = num (snd exponent) 1
-  in let
     expected = strs (snd negative)
-  in let
     m = decimal (fst mantissa)
-  in let
     e = decimal (fst exponent)
-  in let
     got =
       if fst double == 1
         then let
           magnitude = build 2.0 0.5 (toFloat m) e
-        in let
           f =
             case fst special of
               1 -> 0.0 / 0.0
@@ -151,11 +137,8 @@ floatCase i =
           display (truncateToInt x)) float f) (display (truncateToInt f))
         else let
           one = toFloat32 1.0
-        in let
           zero = toFloat32 0.0
-        in let
           magnitude = build (toFloat32 2.0) (toFloat32 0.5) (toFloat32 (toFloat m)) e
-        in let
           f =
             case fst special of
               1 -> zero / zero
@@ -172,9 +155,7 @@ charCase : Int -> (String, Vector String, Vector String, Int)
 charCase i =
   let
     cp = str i
-  in let
     expected = strs (snd cp)
-  in let
     got = shownShrinks (\(c : Char) -> display (charCode c)) char (charFromCode (decimal (fst cp)))
   in (fst cp, fst expected, got, snd expected)
 
@@ -191,9 +172,7 @@ vectorCase : Int -> (String, Vector String, Vector String, Int)
 vectorCase i =
   let
     input = str i
-  in let
     expected = strs (snd input)
-  in let
     got = shownShrinks intsText (vector int32) (parseInts (fst input))
   in (fst input, fst expected, got, snd expected)
 
@@ -202,7 +181,6 @@ stringCase : Int -> (String, Vector String, Vector String, Int)
 stringCase i =
   let
     input = str i
-  in let
     expected = strs (snd input)
   in (fst input, fst expected, shownShrinks (\(s : String) -> s) string (fst input), snd expected)
 
@@ -236,23 +214,14 @@ otherCase : Int -> (String, Vector String, Vector String, Int)
 otherCase i =
   let
     which = num i 1
-  in let
     aText = str (snd which)
-  in let
     b = num (snd aText) 1
-  in let
     cText = str (snd b)
-  in let
     expected = strs (snd cText)
-  in let
     a = toInt32 (decimal (fst aText))
-  in let
     flag = fst b == 1
-  in let
     c = toUInt8 (decimal (fst cText))
-  in let
     odd = c % toUInt8 2 == toUInt8 1
-  in let
     got =
       case fst which of
         0 -> shownShrinks boolText bool flag
@@ -289,9 +258,7 @@ debugResult r =
         Pass -> "Pass"
         Fail -> "Fail"
         Discard -> "Discard"
-  in let
     arguments = S.join ", " (V.toList (V.map (\(s : String) -> "\"${s}\"") (testArguments r)))
-  in let
     err =
       case testErr r of
         Just m -> "Some(\"${m}\")"
@@ -342,17 +309,11 @@ testerCase : QuickCheck -> Int -> (String, Vector String, Vector String, Int)
 testerCase one i =
   let
     which = num i 1
-  in let
     kText = str (snd which)
-  in let
     xText = str (snd kText)
-  in let
     vText = str (snd xText)
-  in let
     expected = str (snd vText)
-  in let
     k = decimal (fst kText)
-  in let
     got = testerOutcome one (fst which) k (toInt32 (decimal (fst xText))) (parseInts (fst vText))
   in ("${fst which} ${fst kText} ${fst xText} [${fst vText}]", V.singleton (fst expected), V.singleton got, snd expected)
 
@@ -398,21 +359,16 @@ examples : () -> () ! {Test, Process, Random}
 examples u =
   let
     config = quickCheck ()
-  in let
     reversal = forAll (vector int) (\(xs : Vector Int) -> fromBool (V.reverse (V.reverse xs) == xs))
-  in let
     a =
       case withSeed 7 (\(v : ()) -> quicktest config reversal) of
         Ok n -> assertEq n 100 "reversing twice"
         Err r -> assertTrue False "reversing twice should pass"
-  in let
     wrong = forAll (vector int) (\(xs : Vector Int) -> fromBool (V.len xs < 3))
-  in let
     b =
       case withSeed 7 (\(v : ()) -> quicktest config wrong) of
         Err r -> assertEq (testArguments r) (V.singleton "[0, 0, 0]") "shrunk to three zeros"
         Ok n -> assertTrue False "the property should fail"
-  in let
     c =
       assertEq (V.len (takeShrinks 5 (shrinkWith int32 minInt32))) 5 "the least Int32 shrinks forever"
   in withSeed 3 (\(v : ()) ->
