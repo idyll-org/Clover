@@ -447,16 +447,14 @@ truncateToInt f
 -- Rust's `f as i32`, for a `Float32`.
 @pub
 truncateToInt32 : (f : Float32) -> Int32
-truncateToInt32 f =
-  let
+truncateToInt32 f
+  | isNaN d = toInt32 0
+  | d >= 2147483648.0 = maxInt32
+  | d <= (0.0 - 2147483648.0) = minInt32
+  | d >= 0.0 = toInt32 (floor d)
+  | otherwise = toInt32 (0 - floor (0.0 - d))
+  where
     d = toFloat64 f
-  in if isNaN d
-    then toInt32 0
-    else if d >= 2147483648.0
-      then maxInt32
-      else if d <= (0.0 - 2147483648.0)
-        then minInt32
-        else if d >= 0.0 then toInt32 (floor d) else toInt32 (0 - floor (0.0 - d))
 
 -- `m * 2^e`, by doubling.
 @terminating
@@ -585,22 +583,16 @@ bmp : (u : ()) -> Char ! Random
 bmp u = let cp = below 65536 in if validScalar cp then charFromCode cp else bmp ()
 
 genChar : (u : ()) -> Char ! Random
-genChar u =
-  let
+genChar u
+  | mode < 50 = charFromCode (below 176)
+  | mode < 60 = bmp ()
+  | mode < 85 = pick (V.fromArray programming) ' '
+  | mode < 90 = pick (V.fromArray tricky) ' '
+  | mode < 95 = charFromCode (intBetween 8192 8304)
+  | otherwise =
+    let cp = below (1114112 - 2048) in charFromCode (if cp >= 55296 then cp + 2048 else cp)
+  where
     mode = below 100
-  in if mode < 50
-    then charFromCode (below 176)
-    else if mode < 60
-      then bmp ()
-      else if mode < 85
-        then pick (V.fromArray programming) ' '
-        else if mode < 90
-          then pick (V.fromArray tricky) ' '
-          else if mode < 95
-            then charFromCode (intBetween 8192 8304)
-            else let
-              cp = below (1114112 - 2048)
-            in charFromCode (if cp >= 55296 then cp + 2048 else cp)
 
 charShrinks : (c : Char) -> Shrinks Char
 charShrinks c =
