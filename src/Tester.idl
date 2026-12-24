@@ -90,8 +90,7 @@ isError r =
 @pub
 failedMessage : TestResult -> String
 failedMessage r =
-  let
-    arguments = S.join ", " (V.toList r.arguments)
+  let arguments = S.join ", " (V.toList r.arguments)
   in case r.err of
     Nothing -> "[quickcheck] TEST FAILED. Arguments: (${arguments})"
     Just message ->
@@ -140,9 +139,8 @@ forAllShown
 forAllShown a show test =
   Property {
     run = \(g : Gen) ->
-      let
-        value = generate a g
-        r = withArguments (show value) (test value)
+      let value = generate a g
+          r = withArguments (show value) (test value)
       in case r.status of
         Status.Fail ->
           (case shrinkFailure a test show value of
@@ -209,11 +207,10 @@ envInt name fallback =
 @pub
 quickCheck : () -> QuickCheck ! Process
 quickCheck u =
-  let
-    tests = envInt "QUICKCHECK_TESTS" 100
-    maxTests = envInt "QUICKCHECK_MAX_TESTS" 10000
-    minPassed = envInt "QUICKCHECK_MIN_TESTS_PASSED" 0
-    size = envInt "QUICKCHECK_GENERATOR_SIZE" 100
+  let tests = envInt "QUICKCHECK_TESTS" 100
+      maxTests = envInt "QUICKCHECK_MAX_TESTS" 10000
+      minPassed = envInt "QUICKCHECK_MIN_TESTS_PASSED" 0
+      size = envInt "QUICKCHECK_GENERATOR_SIZE" 100
   in QuickCheck {
     tests = tests,
     maxTests = if maxTests > tests then maxTests else tests,
@@ -268,8 +265,7 @@ quicktestFrom : QuickCheck -> Property -> Int -> Int -> Result TestResult Int ! 
 quicktestFrom q p tried passedSoFar
   | tried >= q.maxTests or passedSoFar >= q.tests = Ok passedSoFar
   | otherwise =
-    let
-      r = p.run q.generator
+    let r = p.run q.generator
     in case r.status of
       Status.Pass -> quicktestFrom q p (tried + 1) (passedSoFar + 1)
       Status.Discard -> quicktestFrom q p (tried + 1) passedSoFar

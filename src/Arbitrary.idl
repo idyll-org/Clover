@@ -137,17 +137,15 @@ tuple3 : {x y z : Type} -> Arbitrary x -> Arbitrary y -> Arbitrary z -> Arbitrar
 tuple3 a b c =
   Arbitrary {
     arbitrary = \(g : Gen) ->
-      let
-        v = a.arbitrary g
-        w = b.arbitrary g
+      let v = a.arbitrary g
+          w = b.arbitrary g
       in (v, w, c.arbitrary g),
     shrink = \(t : (x, y, z)) ->
       case t of
         (v, w, s) ->
-          let
-            first = mapShrinks (\(v2 : x) -> (v2, w, s)) (a.shrink v)
-            second = \(u : ()) -> mapShrinks (\(w2 : y) -> (v, w2, s)) (b.shrink w)
-            third = \(u : ()) -> mapShrinks (\(s2 : z) -> (v, w, s2)) (c.shrink s)
+          let first = mapShrinks (\(v2 : x) -> (v2, w, s)) (a.shrink v)
+              second = \(u : ()) -> mapShrinks (\(w2 : y) -> (v, w2, s)) (b.shrink w)
+              third = \(u : ()) -> mapShrinks (\(s2 : z) -> (v, w, s2)) (c.shrink s)
           in appendShrinks first (\(u : ()) -> appendShrinks (second ()) third)
   }
 
@@ -162,19 +160,17 @@ tuple4
 tuple4 a b c d =
   Arbitrary {
     arbitrary = \(g : Gen) ->
-      let
-        v = a.arbitrary g
-        w = b.arbitrary g
-        s = c.arbitrary g
+      let v = a.arbitrary g
+          w = b.arbitrary g
+          s = c.arbitrary g
       in (v, w, s, d.arbitrary g),
     shrink = \(t : (x, y, z, q)) ->
       case t of
         (v, w, s, r) ->
-          let
-            first = mapShrinks (\(v2 : x) -> (v2, w, s, r)) (a.shrink v)
-            second = \(u : ()) -> mapShrinks (\(w2 : y) -> (v, w2, s, r)) (b.shrink w)
-            third = \(u : ()) -> mapShrinks (\(s2 : z) -> (v, w, s2, r)) (c.shrink s)
-            fourth = \(u : ()) -> mapShrinks (\(r2 : q) -> (v, w, s, r2)) (d.shrink r)
+          let first = mapShrinks (\(v2 : x) -> (v2, w, s, r)) (a.shrink v)
+              second = \(u : ()) -> mapShrinks (\(w2 : y) -> (v, w2, s, r)) (b.shrink w)
+              third = \(u : ()) -> mapShrinks (\(s2 : z) -> (v, w, s2, r)) (c.shrink s)
+              fourth = \(u : ()) -> mapShrinks (\(r2 : q) -> (v, w, s, r2)) (d.shrink r)
           in appendShrinks first (\(u : ()) ->
             appendShrinks (second ()) (\(u2 : ()) -> appendShrinks (third ()) fourth))
   }
@@ -189,8 +185,7 @@ without seed upTo count = V.append (V.take seed (upTo - count)) (V.drop seed upT
 -- taken out, then a quarter, and so on; then each element shrunk in turn.
 vectorShrinks : {a : Type} -> (a -> Shrinks a) -> Vector a -> Shrinks (Vector a)
 vectorShrinks shrinkElem seed =
-  let
-    n = V.len seed
+  let n = V.len seed
   in if n == 0 then Done else More V.empty (\(u : ()) -> removals shrinkElem seed (n / 2) (n / 2))
 
 @terminating
@@ -198,8 +193,7 @@ elements : {a : Type} -> (a -> Shrinks a) -> Vector a -> Int -> Shrinks a -> Shr
 elements shrinkElem seed offset es =
   case es of
     More e rest ->
-      let
-        replaced = V.append (V.pushBack (V.take seed (offset - 1)) e) (V.drop seed offset)
+      let replaced = V.append (V.pushBack (V.take seed (offset - 1)) e) (V.drop seed offset)
       in More replaced (\(u : ()) -> elements shrinkElem seed offset (rest ()))
     Done ->
       case V.get seed offset of
@@ -214,9 +208,8 @@ removals shrinkElem seed size offset
       Just first -> elements shrinkElem seed 1 (shrinkElem first)
       Nothing -> Done
   | otherwise =
-    let
-      smaller = without seed offset size
-      next = offset + size
+    let smaller = without seed offset size
+        next = offset + size
     in if next > V.len seed
       then More smaller (\(u : ()) -> removals shrinkElem seed (size / 2) (size / 2))
       else More smaller (\(u : ()) -> removals shrinkElem seed size next)
@@ -292,9 +285,8 @@ signedShrinks
 signedShrinks least x
   | x == 0 = noShrinks
   | otherwise =
-    let
-      half = x / 2
-      rest = \(u : ()) -> signedFrom least x half
+    let half = x / 2
+        rest = \(u : ()) -> signedFrom least x half
     in if half < 0 and x != least
       then More 0 (\(u : ()) -> More (magnitude x) rest)
       else More 0 rest
@@ -457,9 +449,8 @@ genFloat maxExp maxValue
   | below 10 == 0 =
     pick (V.fromList #[nan, 0.0 - infinity, 0.0 - maxValue, 0.0 - 0.0, 0.0, maxValue, infinity]) 0.0
   | otherwise =
-    let
-      sign = if coin () then 1.0 else 0.0 - 1.0
-      mantissa = 1.0 + nextFloat ()
+    let sign = if coin () then 1.0 else 0.0 - 1.0
+        mantissa = 1.0 + nextFloat ()
     in sign * scaled mantissa (below maxExp)
 
 -- Shrunk as the crate does: as an integer, towards zero.

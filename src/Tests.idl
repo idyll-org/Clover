@@ -84,22 +84,21 @@ shownShrinks show a value = V.map show (takeShrinks 120 (shrinkWith a value))
 -- Kind 0: integers of every width.
 intCase : Int -> (String, Vector String, Vector String, Int)
 intCase i =
-  let
-    width = num i 1
-    input = str (snd width)
-    expected = strs (snd input)
-    text = fst input
-    n = decimal text
-    got =
-      case fst width of
-        0 -> shownShrinks (\(x : Int8) -> display x) int8 (toInt8 n)
-        1 -> shownShrinks (\(x : Int16) -> display x) int16 (toInt16 n)
-        2 -> shownShrinks (\(x : Int32) -> display x) int32 (toInt32 n)
-        3 -> shownShrinks (\(x : Int) -> display x) int n
-        4 -> shownShrinks (\(x : UInt8) -> display x) uint8 (toUInt8 n)
-        5 -> shownShrinks (\(x : UInt16) -> display x) uint16 (toUInt16 n)
-        6 -> shownShrinks (\(x : UInt32) -> display x) uint32 (toUInt32 n)
-        _ -> shownShrinks (\(x : UInt64) -> display x) uint64 (decimalU64 text)
+  let width = num i 1
+      input = str (snd width)
+      expected = strs (snd input)
+      text = fst input
+      n = decimal text
+      got =
+        case fst width of
+          0 -> shownShrinks (\(x : Int8) -> display x) int8 (toInt8 n)
+          1 -> shownShrinks (\(x : Int16) -> display x) int16 (toInt16 n)
+          2 -> shownShrinks (\(x : Int32) -> display x) int32 (toInt32 n)
+          3 -> shownShrinks (\(x : Int) -> display x) int n
+          4 -> shownShrinks (\(x : UInt8) -> display x) uint8 (toUInt8 n)
+          5 -> shownShrinks (\(x : UInt16) -> display x) uint16 (toUInt16 n)
+          6 -> shownShrinks (\(x : UInt32) -> display x) uint32 (toUInt32 n)
+          _ -> shownShrinks (\(x : UInt64) -> display x) uint64 (decimalU64 text)
   in (text, fst expected, got, snd expected)
 
 -- `m * 2^e`, by doubling or halving, as the generator builds it.
@@ -113,50 +112,47 @@ build two half m e
 -- Kind 1: floats.
 floatCase : Int -> (String, Vector String, Vector String, Int)
 floatCase i =
-  let
-    double = num i 1
-    special = num (snd double) 1
-    mantissa = str (snd special)
-    exponent = str (snd mantissa)
-    negative = num (snd exponent) 1
-    expected = strs (snd negative)
-    m = decimal (fst mantissa)
-    e = decimal (fst exponent)
-    got =
-      if fst double == 1
-        then let
-          magnitude = build 2.0 0.5 (toFloat m) e
-          f =
-            case fst special of
-              1 -> 0.0 / 0.0
-              2 -> 1.0 / 0.0
-              3 -> 0.0 - (1.0 / 0.0)
-              4 -> 0.0 - 0.0
-              _ -> if fst negative == 1 then 0.0 - magnitude else magnitude
-        in V.pushFront (shownShrinks (\(x : Float) ->
-          display (truncateToInt x)) float f) (display (truncateToInt f))
-        else let
-          one = toFloat32 1.0
-          zero = toFloat32 0.0
-          magnitude = build (toFloat32 2.0) (toFloat32 0.5) (toFloat32 (toFloat m)) e
-          f =
-            case fst special of
-              1 -> zero / zero
-              2 -> one / zero
-              3 -> zero - (one / zero)
-              4 -> zero - zero
-              _ -> if fst negative == 1 then zero - magnitude else magnitude
-        in V.pushFront (shownShrinks (\(x : Float32) ->
-          display (truncateToInt32 x)) float32 f) (display (truncateToInt32 f))
+  let double = num i 1
+      special = num (snd double) 1
+      mantissa = str (snd special)
+      exponent = str (snd mantissa)
+      negative = num (snd exponent) 1
+      expected = strs (snd negative)
+      m = decimal (fst mantissa)
+      e = decimal (fst exponent)
+      got =
+        if fst double == 1
+          then let magnitude = build 2.0 0.5 (toFloat m) e
+                   f =
+                     case fst special of
+                       1 -> 0.0 / 0.0
+                       2 -> 1.0 / 0.0
+                       3 -> 0.0 - (1.0 / 0.0)
+                       4 -> 0.0 - 0.0
+                       _ -> if fst negative == 1 then 0.0 - magnitude else magnitude
+               in V.pushFront (shownShrinks (\(x : Float) ->
+                 display (truncateToInt x)) float f) (display (truncateToInt f))
+          else let one = toFloat32 1.0
+                   zero = toFloat32 0.0
+                   magnitude = build (toFloat32 2.0) (toFloat32 0.5) (toFloat32 (toFloat m)) e
+                   f =
+                     case fst special of
+                       1 -> zero / zero
+                       2 -> one / zero
+                       3 -> zero - (one / zero)
+                       4 -> zero - zero
+                       _ -> if fst negative == 1 then zero - magnitude else magnitude
+               in V.pushFront (shownShrinks (\(x : Float32) ->
+                 display (truncateToInt32 x)) float32 f) (display (truncateToInt32 f))
   in ("${fst double} ${fst special} ${fst mantissa} ${fst exponent}", fst expected, got, snd expected)
 
 -- Kind 2: characters.
 charCase : Int -> (String, Vector String, Vector String, Int)
 charCase i =
-  let
-    cp = str i
-    expected = strs (snd cp)
-    got = shownShrinks (\(c : Char) -> display (charCode c)) char (charFromCode (decimal (fst cp)))
+  let cp = str i
+      expected = strs (snd cp)
+      got =
+        shownShrinks (\(c : Char) -> display (charCode c)) char (charFromCode (decimal (fst cp)))
   in (fst cp, fst expected, got, snd expected)
 
 intsText : Vector Int32 -> String
@@ -170,18 +166,16 @@ parseInts s
 -- Kind 3: vectors of integers.
 vectorCase : Int -> (String, Vector String, Vector String, Int)
 vectorCase i =
-  let
-    input = str i
-    expected = strs (snd input)
-    got = shownShrinks intsText (vector int32) (parseInts (fst input))
+  let input = str i
+      expected = strs (snd input)
+      got = shownShrinks intsText (vector int32) (parseInts (fst input))
   in (fst input, fst expected, got, snd expected)
 
 -- Kind 4: strings.
 stringCase : Int -> (String, Vector String, Vector String, Int)
 stringCase i =
-  let
-    input = str i
-    expected = strs (snd input)
+  let input = str i
+      expected = strs (snd input)
   in (fst input, fst expected, shownShrinks (\(s : String) -> s) string (fst input), snd expected)
 
 boolText : Bool -> String
@@ -212,25 +206,24 @@ showNested vv =
 -- Kind 5: the rest.
 otherCase : Int -> (String, Vector String, Vector String, Int)
 otherCase i =
-  let
-    which = num i 1
-    aText = str (snd which)
-    b = num (snd aText) 1
-    cText = str (snd b)
-    expected = strs (snd cText)
-    a = toInt32 (decimal (fst aText))
-    flag = fst b == 1
-    c = toUInt8 (decimal (fst cText))
-    odd = c % toUInt8 2 == toUInt8 1
-    got =
-      case fst which of
-        0 -> shownShrinks boolText bool flag
-        1 -> shownShrinks showMaybe (maybe int32) (if flag then Just a else Nothing)
-        2 -> shownShrinks showResult (result int32 bool) (if flag then Ok a else Err odd)
-        3 -> shownShrinks showTriple (tuple3 int32 bool uint8) (a, flag, c)
-        _ ->
-          shownShrinks showNested (vector (vector uint8))
-            (V.fromList #[V.fromList #[c, c / toUInt8 2], V.empty, V.fromList #[c / toUInt8 3]])
+  let which = num i 1
+      aText = str (snd which)
+      b = num (snd aText) 1
+      cText = str (snd b)
+      expected = strs (snd cText)
+      a = toInt32 (decimal (fst aText))
+      flag = fst b == 1
+      c = toUInt8 (decimal (fst cText))
+      odd = c % toUInt8 2 == toUInt8 1
+      got =
+        case fst which of
+          0 -> shownShrinks boolText bool flag
+          1 -> shownShrinks showMaybe (maybe int32) (if flag then Just a else Nothing)
+          2 -> shownShrinks showResult (result int32 bool) (if flag then Ok a else Err odd)
+          3 -> shownShrinks showTriple (tuple3 int32 bool uint8) (a, flag, c)
+          _ ->
+            shownShrinks showNested (vector (vector uint8))
+              (V.fromList #[V.fromList #[c, c / toUInt8 2], V.empty, V.fromList #[c / toUInt8 3]])
   in ("${fst which} ${fst aText}", fst expected, got, snd expected)
 
 -- --- the tester --------------------------------------------------------------------------
@@ -252,17 +245,16 @@ fixed value a = arbitraryOf (\(g : Gen) -> value) (\(v : x) -> shrinkWith a v)
 
 debugResult : TestResult -> String
 debugResult r =
-  let
-    status =
-      case testStatus r of
-        Pass -> "Pass"
-        Fail -> "Fail"
-        Discard -> "Discard"
-    arguments = S.join ", " (V.toList (V.map (\(s : String) -> "\"${s}\"") (testArguments r)))
-    err =
-      case testErr r of
-        Just m -> "Some(\"${m}\")"
-        Nothing -> "None"
+  let status =
+        case testStatus r of
+          Pass -> "Pass"
+          Fail -> "Fail"
+          Discard -> "Discard"
+      arguments = S.join ", " (V.toList (V.map (\(s : String) -> "\"${s}\"") (testArguments r)))
+      err =
+        case testErr r of
+          Just m -> "Some(\"${m}\")"
+          Nothing -> "None"
   in "TestResult { status: ${status}, arguments: [${arguments}], err: ${err} }"
 
 pairShown : (Int32, Vector Int32) -> Vector String
@@ -298,8 +290,7 @@ propertyFor which k x v =
 
 testerOutcome : QuickCheck -> Int -> Int -> Int32 -> Vector Int32 -> String
 testerOutcome one which k x v =
-  let
-    property = propertyFor which k x v
+  let property = propertyFor which k x v
   in case withSeed 1 (\(u : ()) -> quicktest one property) of
     Ok n -> "ok ${n}"
     Err r -> debugResult r
@@ -307,20 +298,18 @@ testerOutcome one which k x v =
 -- Kind 6: the tester, on chosen inputs.
 testerCase : QuickCheck -> Int -> (String, Vector String, Vector String, Int)
 testerCase one i =
-  let
-    which = num i 1
-    kText = str (snd which)
-    xText = str (snd kText)
-    vText = str (snd xText)
-    expected = str (snd vText)
-    k = decimal (fst kText)
-    got = testerOutcome one (fst which) k (toInt32 (decimal (fst xText))) (parseInts (fst vText))
+  let which = num i 1
+      kText = str (snd which)
+      xText = str (snd kText)
+      vText = str (snd xText)
+      expected = str (snd vText)
+      k = decimal (fst kText)
+      got = testerOutcome one (fst which) k (toInt32 (decimal (fst xText))) (parseInts (fst vText))
   in ("${fst which} ${fst kText} ${fst xText} [${fst vText}]", V.singleton (fst expected), V.singleton got, snd expected)
 
 runCase : QuickCheck -> Int -> (String, Vector String, Vector String, Int)
 runCase one i =
-  let
-    kind = num i 1
+  let kind = num i 1
   in case fst kind of
     0 -> intCase (snd kind)
     1 -> floatCase (snd kind)
@@ -348,8 +337,7 @@ check one i n bad
 @test
 resultsMatchTheCrate : () -> () ! {Test, Process}
 resultsMatchTheCrate u =
-  let
-    one = setMaxTests 1 (setTests 1 (quickCheck ()))
+  let one = setMaxTests 1 (setTests 1 (quickCheck ()))
   in case check one 0 0 V.empty of
     (n, bad) ->
       assertEq (n, V.take bad 2) (5418, V.empty) "cases where the port and quickcheck differ"
@@ -357,19 +345,19 @@ resultsMatchTheCrate u =
 @test
 examples : () -> () ! {Test, Process, Random}
 examples u =
-  let
-    config = quickCheck ()
-    reversal = forAll (vector int) (\(xs : Vector Int) -> fromBool (V.reverse (V.reverse xs) == xs))
-    a =
-      case withSeed 7 (\(v : ()) -> quicktest config reversal) of
-        Ok n -> assertEq n 100 "reversing twice"
-        Err r -> assertTrue False "reversing twice should pass"
-    wrong = forAll (vector int) (\(xs : Vector Int) -> fromBool (V.len xs < 3))
-    b =
-      case withSeed 7 (\(v : ()) -> quicktest config wrong) of
-        Err r -> assertEq (testArguments r) (V.singleton "[0, 0, 0]") "shrunk to three zeros"
-        Ok n -> assertTrue False "the property should fail"
-    c =
-      assertEq (V.len (takeShrinks 5 (shrinkWith int32 minInt32))) 5 "the least Int32 shrinks forever"
+  let config = quickCheck ()
+      reversal =
+        forAll (vector int) (\(xs : Vector Int) -> fromBool (V.reverse (V.reverse xs) == xs))
+      a =
+        case withSeed 7 (\(v : ()) -> quicktest config reversal) of
+          Ok n -> assertEq n 100 "reversing twice"
+          Err r -> assertTrue False "reversing twice should pass"
+      wrong = forAll (vector int) (\(xs : Vector Int) -> fromBool (V.len xs < 3))
+      b =
+        case withSeed 7 (\(v : ()) -> quicktest config wrong) of
+          Err r -> assertEq (testArguments r) (V.singleton "[0, 0, 0]") "shrunk to three zeros"
+          Ok n -> assertTrue False "the property should fail"
+      c =
+        assertEq (V.len (takeShrinks 5 (shrinkWith int32 minInt32))) 5 "the least Int32 shrinks forever"
   in withSeed 3 (\(v : ()) ->
     quickcheck (forAll2 int int (\(x : Int) (y : Int) -> fromBool (x + y == y + x))))
