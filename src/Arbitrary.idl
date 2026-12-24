@@ -151,15 +151,16 @@ tuple3
 tuple3 a b c =
   Arbitrary {
     arbitrary = \(g : Gen) ->
-      let v = a.arbitrary g in let w = b.arbitrary g in (v, w, c.arbitrary g),
+      let
+        v = a.arbitrary g
+        w = b.arbitrary g
+      in (v, w, c.arbitrary g),
     shrink = \(t : (x, y, z)) ->
       case t of
         (v, w, s) ->
           let
             first = mapShrinks (\(v2 : x) -> (v2, w, s)) (a.shrink v)
-          in let
             second = \(u : ()) -> mapShrinks (\(w2 : y) -> (v, w2, s)) (b.shrink w)
-          in let
             third = \(u : ()) -> mapShrinks (\(s2 : z) -> (v, w, s2)) (c.shrink s)
           in appendShrinks first (\(u : ()) -> appendShrinks (second ()) third)
   }
@@ -177,17 +178,16 @@ tuple4 a b c d =
     arbitrary = \(g : Gen) ->
       let
         v = a.arbitrary g
-      in let w = b.arbitrary g in let s = c.arbitrary g in (v, w, s, d.arbitrary g),
+        w = b.arbitrary g
+        s = c.arbitrary g
+      in (v, w, s, d.arbitrary g),
     shrink = \(t : (x, y, z, q)) ->
       case t of
         (v, w, s, r) ->
           let
             first = mapShrinks (\(v2 : x) -> (v2, w, s, r)) (a.shrink v)
-          in let
             second = \(u : ()) -> mapShrinks (\(w2 : y) -> (v, w2, s, r)) (b.shrink w)
-          in let
             third = \(u : ()) -> mapShrinks (\(s2 : z) -> (v, w, s2, r)) (c.shrink s)
-          in let
             fourth = \(u : ()) -> mapShrinks (\(r2 : q) -> (v, w, s, r2)) (d.shrink r)
           in appendShrinks first (\(u : ()) ->
             appendShrinks (second ()) (\(u2 : ()) -> appendShrinks (third ()) fourth))
@@ -246,7 +246,6 @@ removals shrinkElem seed size offset
   | otherwise =
     let
       smaller = without seed offset size
-    in let
       next = offset + size
     in if next > V.len seed
       then More smaller (\(u : ()) -> removals shrinkElem seed (size / 2) (size / 2))
@@ -325,7 +324,6 @@ signedShrinks least x
   | otherwise =
     let
       half = x / 2
-    in let
       rest = \(u : ()) -> signedFrom least x half
     in if half < 0 and x != least
       then More 0 (\(u : ()) -> More (magnitude x) rest)
@@ -498,7 +496,8 @@ genFloat maxExp maxValue
   | otherwise =
     let
       sign = if coin () then 1.0 else 0.0 - 1.0
-    in let mantissa = 1.0 + nextFloat () in sign * scaled mantissa (below maxExp)
+      mantissa = 1.0 + nextFloat ()
+    in sign * scaled mantissa (below maxExp)
 
 -- Shrunk as the crate does: as an integer, towards zero.
 @pub

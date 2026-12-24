@@ -142,7 +142,6 @@ forAllShown a show test =
     run = \(g : Gen) ->
       let
         value = generate a g
-      in let
         r = withArguments (show value) (test value)
       in case r.status of
         Status.Fail ->
@@ -217,11 +216,8 @@ quickCheck : (u : ()) -> QuickCheck ! Process
 quickCheck u =
   let
     tests = envInt "QUICKCHECK_TESTS" 100
-  in let
     maxTests = envInt "QUICKCHECK_MAX_TESTS" 10000
-  in let
     minPassed = envInt "QUICKCHECK_MIN_TESTS_PASSED" 0
-  in let
     size = envInt "QUICKCHECK_GENERATOR_SIZE" 100
   in QuickCheck {
     tests = tests,
