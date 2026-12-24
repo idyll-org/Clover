@@ -18,16 +18,16 @@ noShrinks : {a : Type} -> Shrinks a
 noShrinks = Shrinks.Done
 
 @pub
-oneShrink : {a : Type} -> (x : a) -> Shrinks a
+oneShrink : {a : Type} -> a -> Shrinks a
 oneShrink x = Shrinks.More x (\(u : ()) -> Shrinks.Done)
 
 -- The values of `xs`, in order.
 @pub
-shrinksOf : {a : Type} -> (xs : Vector a) -> Shrinks a
+shrinksOf : {a : Type} -> Vector a -> Shrinks a
 shrinksOf xs = shrinksFrom xs 0
 
 @terminating
-shrinksFrom : {a : Type} -> (xs : Vector a) -> (k : Int) -> Shrinks a
+shrinksFrom : {a : Type} -> Vector a -> Int -> Shrinks a
 shrinksFrom xs k =
   case V.get xs k of
     Just x -> Shrinks.More x (\(u : ()) -> shrinksFrom xs (k + 1))
@@ -36,7 +36,7 @@ shrinksFrom xs k =
 -- `f` of each value.
 @pub
 @terminating
-mapShrinks : {a b : Type} -> (f : (x : a) -> b) -> (s : Shrinks a) -> Shrinks b
+mapShrinks : {a b : Type} -> (a -> b) -> Shrinks a -> Shrinks b
 mapShrinks f s =
   case s of
     Shrinks.Done -> Shrinks.Done
@@ -45,7 +45,7 @@ mapShrinks f s =
 -- The values `keep` gives `Just` for, unwrapped.
 @pub
 @terminating
-filterMapShrinks : {a b : Type} -> (keep : (x : a) -> Maybe b) -> (s : Shrinks a) -> Shrinks b
+filterMapShrinks : {a b : Type} -> (a -> Maybe b) -> Shrinks a -> Shrinks b
 filterMapShrinks keep s =
   case s of
     Shrinks.Done -> Shrinks.Done
@@ -57,7 +57,7 @@ filterMapShrinks keep s =
 -- `a`'s values, then `b ()`'s.
 @pub
 @terminating
-appendShrinks : {a : Type} -> (s : Shrinks a) -> (b : (u : ()) -> Shrinks a) -> Shrinks a
+appendShrinks : {a : Type} -> Shrinks a -> (() -> Shrinks a) -> Shrinks a
 appendShrinks s b =
   case s of
     Shrinks.Done -> b ()
@@ -66,7 +66,7 @@ appendShrinks s b =
 -- The first value `test` accepts.
 @pub
 @terminating
-findShrink : {a : Type} -> (test : (x : a) -> Bool ! e) -> (s : Shrinks a) -> Maybe a ! e
+findShrink : {a : Type} -> (a -> Bool ! e) -> Shrinks a -> Maybe a ! e
 findShrink test s =
   case s of
     Shrinks.Done -> Nothing
@@ -74,11 +74,11 @@ findShrink test s =
 
 -- Every value, eagerly: for looking at a short sequence.
 @pub
-shrinksToVector : {a : Type} -> (s : Shrinks a) -> Vector a
+shrinksToVector : {a : Type} -> Shrinks a -> Vector a
 shrinksToVector s = collectShrinks s V.empty
 
 @terminating
-collectShrinks : {a : Type} -> (s : Shrinks a) -> (acc : Vector a) -> Vector a
+collectShrinks : {a : Type} -> Shrinks a -> Vector a -> Vector a
 collectShrinks s acc =
   case s of
     Shrinks.Done -> acc

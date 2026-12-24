@@ -23,22 +23,22 @@ use Clover.Shrinks.*
 record Gen = { size : Int }
 
 @pub
-gen : (size : Int) -> Gen
+gen : Int -> Gen
 gen size = Gen { size = size }
 
 -- The size a generator was made with.
 @pub
-genSize : (g : Gen) -> Int
+genSize : Gen -> Int
 genSize g = g.size
 
 -- One of `xs`, or `Nothing` if there are none.
 @pub
-choose : {a : Type} -> (xs : Vector a) -> Maybe a ! Random
+choose : {a : Type} -> Vector a -> Maybe a ! Random
 choose xs
   | V.isEmpty xs = Nothing
   | otherwise = V.get xs (intBetween 0 (V.len xs))
 
-pick : {a : Type} -> (xs : Vector a) -> (fallback : a) -> a ! Random
+pick : {a : Type} -> Vector a -> a -> a ! Random
 pick xs fallback =
   case choose xs of
     Just x -> x
@@ -47,43 +47,34 @@ pick xs fallback =
 below : (n : [] Int) -> Int ! Random
 below n = intBetween 0 n
 
-coin : (u : ()) -> Bool ! Random
+coin : () -> Bool ! Random
 coin u = bitAnd (nextInt ()) 1 == 1
 
 -- How to generate values of a type, and how to shrink one.
 --
 -- Generating may perform `Random` and nothing else.
 @pub
-record Arbitrary a = { arbitrary : (g : Gen) -> a ! Random, shrink : (x : a) -> Shrinks a }
+record Arbitrary a = { arbitrary : Gen -> a ! Random, shrink : a -> Shrinks a }
 
 -- A value of `a`, from `g`.
 @pub
-generate : {x : Type} -> (a : Arbitrary x) -> (g : Gen) -> x ! Random
+generate : {x : Type} -> Arbitrary x -> Gen -> x ! Random
 generate a g = a.arbitrary g
 
 -- The values `a` shrinks `x` to.
 @pub
-shrinkWith : {x : Type} -> (a : Arbitrary x) -> (v : x) -> Shrinks x
+shrinkWith : {x : Type} -> Arbitrary x -> x -> Shrinks x
 shrinkWith a v = a.shrink v
 
 -- An `Arbitrary` from its two halves.
 @pub
-arbitraryOf
-   : {a : Type}
-  -> (generate : (g : Gen) -> a ! Random)
-  -> (shrink : (x : a) -> Shrinks a)
-  -> Arbitrary a
+arbitraryOf : {a : Type} -> (Gen -> a ! Random) -> (a -> Shrinks a) -> Arbitrary a
 arbitraryOf generate shrink = Arbitrary { arbitrary = generate, shrink = shrink }
 
 -- Values of `a` turned into `b` by `to`, shrunk by turning them back with
 -- `from`.
 @pub
-mapArbitrary
-   : {x y : Type}
-  -> (to : (v : x) -> y)
-  -> (from : (v : y) -> x)
-  -> (a : Arbitrary x)
-  -> Arbitrary y
+mapArbitrary : {x y : Type} -> (x -> y) -> (y -> x) -> Arbitrary x -> Arbitrary y
 mapArbitrary to from a =
   Arbitrary {
     arbitrary = \(g : Gen) -> to (a.arbitrary g),
@@ -92,7 +83,7 @@ mapArbitrary to from a =
 
 -- `a`, never shrunk.
 @pub
-withoutShrinking : {x : Type} -> (a : Arbitrary x) -> Arbitrary x
+withoutShrinking : {x : Type} -> Arbitrary x -> Arbitrary x
 withoutShrinking a = Arbitrary { arbitrary = a.arbitrary, shrink = \(v : x) -> noShrinks }
 
 @pub
@@ -108,7 +99,7 @@ bool =
   }
 
 @pub
-maybe : {x : Type} -> (a : Arbitrary x) -> Arbitrary (Maybe x)
+maybe : {x : Type} -> Arbitrary x -> Arbitrary (Maybe x)
 maybe a =
   Arbitrary {
     arbitrary = \(g : Gen) -> if coin () then Nothing else Just (a.arbitrary g),
@@ -119,7 +110,7 @@ maybe a =
   }
 
 @pub
-result : {x y : Type} -> (a : Arbitrary x) -> (b : Arbitrary y) -> Arbitrary (Result y x)
+result : {x y : Type} -> Arbitrary x -> Arbitrary y -> Arbitrary (Result y x)
 result a b =
   Arbitrary {
     arbitrary = \(g : Gen) -> if coin () then Ok (a.arbitrary g) else Err (b.arbitrary g),
@@ -130,7 +121,7 @@ result a b =
   }
 
 @pub
-tuple2 : {x y : Type} -> (a : Arbitrary x) -> (b : Arbitrary y) -> Arbitrary (x, y)
+tuple2 : {x y : Type} -> Arbitrary x -> Arbitrary y -> Arbitrary (x, y)
 tuple2 a b =
   Arbitrary {
     arbitrary = \(g : Gen) -> let v = a.arbitrary g in (v, b.arbitrary g),
@@ -142,12 +133,7 @@ tuple2 a b =
   }
 
 @pub
-tuple3
-   : {x y z : Type}
-  -> (a : Arbitrary x)
-  -> (b : Arbitrary y)
-  -> (c : Arbitrary z)
-  -> Arbitrary (x, y, z)
+tuple3 : {x y z : Type} -> Arbitrary x -> Arbitrary y -> Arbitrary z -> Arbitrary (x, y, z)
 tuple3 a b c =
   Arbitrary {
     arbitrary = \(g : Gen) ->
@@ -168,10 +154,10 @@ tuple3 a b c =
 @pub
 tuple4
    : {x y z q : Type}
-  -> (a : Arbitrary x)
-  -> (b : Arbitrary y)
-  -> (c : Arbitrary z)
-  -> (d : Arbitrary q)
+  -> Arbitrary x
+  -> Arbitrary y
+  -> Arbitrary z
+  -> Arbitrary q
   -> Arbitrary (x, y, z, q)
 tuple4 a b c d =
   Arbitrary {
@@ -196,29 +182,19 @@ tuple4 a b c d =
 -- --- collections -------------------------------------------------------------------------
 
 -- `seed` with `count` elements taken out, ending before `upTo`.
-without : {a : Type} -> (seed : Vector a) -> (upTo : Int) -> (count : Int) -> Vector a
+without : {a : Type} -> Vector a -> Int -> Int -> Vector a
 without seed upTo count = V.append (V.take seed (upTo - count)) (V.drop seed upTo)
 
 -- The crate's `VecShrinker`: the empty vector; then runs of half the length
 -- taken out, then a quarter, and so on; then each element shrunk in turn.
-vectorShrinks
-   : {a : Type}
-  -> (shrinkElem : (x : a) -> Shrinks a)
-  -> (seed : Vector a)
-  -> Shrinks (Vector a)
+vectorShrinks : {a : Type} -> (a -> Shrinks a) -> Vector a -> Shrinks (Vector a)
 vectorShrinks shrinkElem seed =
   let
     n = V.len seed
   in if n == 0 then Done else More V.empty (\(u : ()) -> removals shrinkElem seed (n / 2) (n / 2))
 
 @terminating
-elements
-   : {a : Type}
-  -> (shrinkElem : (x : a) -> Shrinks a)
-  -> (seed : Vector a)
-  -> (offset : Int)
-  -> (es : Shrinks a)
-  -> Shrinks (Vector a)
+elements : {a : Type} -> (a -> Shrinks a) -> Vector a -> Int -> Shrinks a -> Shrinks (Vector a)
 elements shrinkElem seed offset es =
   case es of
     More e rest ->
@@ -231,13 +207,7 @@ elements shrinkElem seed offset es =
         Nothing -> Done
 
 @terminating
-removals
-   : {a : Type}
-  -> (shrinkElem : (x : a) -> Shrinks a)
-  -> (seed : Vector a)
-  -> (size : Int)
-  -> (offset : Int)
-  -> Shrinks (Vector a)
+removals : {a : Type} -> (a -> Shrinks a) -> Vector a -> Int -> Int -> Shrinks (Vector a)
 removals shrinkElem seed size offset
   | size == 0 =
     case V.get seed 0 of
@@ -251,11 +221,11 @@ removals shrinkElem seed size offset
       then More smaller (\(u : ()) -> removals shrinkElem seed (size / 2) (size / 2))
       else More smaller (\(u : ()) -> removals shrinkElem seed size next)
 
-collectionSize : (g : Gen) -> Int ! Random
+collectionSize : Gen -> Int ! Random
 collectionSize g = below g.size
 
 @pub
-vector : {x : Type} -> (a : Arbitrary x) -> Arbitrary (Vector x)
+vector : {x : Type} -> Arbitrary x -> Arbitrary (Vector x)
 vector a =
   Arbitrary {
     arbitrary = \(g : Gen) -> V.map (\(i : Int) -> a.arbitrary g) (V.range 0 (collectionSize g)),
@@ -263,11 +233,11 @@ vector a =
   }
 
 @pub
-list : {x : Type} -> (a : Arbitrary x) -> Arbitrary (List x)
+list : {x : Type} -> Arbitrary x -> Arbitrary (List x)
 list a = mapArbitrary (\(v : Vector x) -> V.toList v) (\(l : List x) -> V.fromList l) (vector a)
 
 @pub
-array : {x : Type} -> (a : Arbitrary x) -> Arbitrary (Array x)
+array : {x : Type} -> Arbitrary x -> Arbitrary (Array x)
 array a = mapArbitrary (\(v : Vector x) -> V.toArray v) (\(l : Array x) -> V.fromArray l) (vector a)
 
 -- --- numbers -----------------------------------------------------------------------------
@@ -346,12 +316,7 @@ signedFrom least x i
   | otherwise = Done
 
 -- One in ten from `problems`, otherwise any value of the type.
-integer
-   : {x : Type}
-  -> (problems : Vector x)
-  -> (convert : (n : Int) -> x)
-  -> (shrinker : (v : x) -> Shrinks x)
-  -> Arbitrary x
+integer : {x : Type} -> Vector x -> (Int -> x) -> (x -> Shrinks x) -> Arbitrary x
 integer problems convert shrinker =
   Arbitrary {
     arbitrary = \(g : Gen) ->
@@ -446,7 +411,7 @@ truncateToInt f
 
 -- Rust's `f as i32`, for a `Float32`.
 @pub
-truncateToInt32 : (f : Float32) -> Int32
+truncateToInt32 : Float32 -> Int32
 truncateToInt32 f
   | isNaN d = toInt32 0
   | d >= 2147483648.0 = maxInt32
@@ -458,7 +423,7 @@ truncateToInt32 f
 
 -- `m * 2^e`, by doubling.
 @terminating
-scaled : (m : Float) -> (e : Int) -> Float
+scaled : Float -> Int -> Float
 scaled m e
   | e <= 0 = m
   | otherwise = scaled (m * 2.0) (e - 1)
@@ -471,7 +436,7 @@ infinity = 1.0 / 0.0
 
 -- `m * 2^-e`, by halving.
 @terminating
-halved : (m : Float) -> (e : Int) -> Float
+halved : Float -> Int -> Float
 halved m e
   | e <= 0 = m
   | otherwise = halved (m * 0.5) (e - 1)
@@ -487,7 +452,7 @@ maxFloat32 = scaled (2.0 - halved 1.0 23) 127
 -- One in ten a problem value; otherwise a sign, a mantissa in [1, 2) and a
 -- power of two below `maxExp`. The crate's power is fractional; here it is
 -- whole.
-genFloat : (maxExp : Int) -> (maxValue : Float) -> Float ! Random
+genFloat : Int -> Float -> Float ! Random
 genFloat maxExp maxValue
   | below 10 == 0 =
     pick (V.fromList #[nan, 0.0 - infinity, 0.0 - maxValue, 0.0 - 0.0, 0.0, maxValue, infinity]) 0.0
@@ -579,10 +544,10 @@ tricky =
   ]))
 
 @terminating
-bmp : (u : ()) -> Char ! Random
+bmp : () -> Char ! Random
 bmp u = let cp = below 65536 in if validScalar cp then charFromCode cp else bmp ()
 
-genChar : (u : ()) -> Char ! Random
+genChar : () -> Char ! Random
 genChar u
   | mode < 50 = charFromCode (below 176)
   | mode < 60 = bmp ()
@@ -594,7 +559,7 @@ genChar u
   where
     mode = below 100
 
-charShrinks : (c : Char) -> Shrinks Char
+charShrinks : Char -> Shrinks Char
 charShrinks c =
   filterMapShrinks
     (\(cp : Int) -> if validScalar cp then Just (charFromCode cp) else Nothing)

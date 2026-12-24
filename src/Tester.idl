@@ -25,21 +25,21 @@ record TestResult = { status : Status, arguments : Vector String, err : Maybe St
 
 -- A result's status.
 @pub
-testStatus : (r : TestResult) -> Status
+testStatus : TestResult -> Status
 testStatus r = r.status
 
 -- The arguments a result's test was given, as they are listed when it fails.
 @pub
-testArguments : (r : TestResult) -> Vector String
+testArguments : TestResult -> Vector String
 testArguments r = r.arguments
 
 -- A failed result's message, if it has one.
 @pub
-testErr : (r : TestResult) -> Maybe String
+testErr : TestResult -> Maybe String
 testErr r = r.err
 
 @pub
-fromBool : (b : Bool) -> TestResult
+fromBool : Bool -> TestResult
 fromBool b =
   TestResult { status = if b then Status.Pass else Status.Fail, arguments = V.empty, err = Nothing }
 
@@ -53,7 +53,7 @@ failed = fromBool False
 
 -- A failure, with a message.
 @pub
-error : (message : String) -> TestResult
+error : String -> TestResult
 error message = TestResult { status = Status.Fail, arguments = V.empty, err = Just message }
 
 -- Neither a pass nor a failure: the input did not suit the property.
@@ -63,21 +63,21 @@ discard = TestResult { status = Status.Discard, arguments = V.empty, err = Nothi
 
 -- `Ok` as the result it holds; `Err e` as an error showing `e`.
 @pub
-fromResult : {x : Type} -> Shown x => (r : Result x TestResult) -> TestResult
+fromResult : {x : Type} -> Shown x => Result x TestResult -> TestResult
 fromResult r =
   case r of
     Ok t -> t
     Err e -> error (shown e)
 
 @pub
-isFailure : (r : TestResult) -> Bool
+isFailure : TestResult -> Bool
 isFailure r =
   case r.status of
     Status.Fail -> True
     _ -> False
 
 @pub
-isError : (r : TestResult) -> Bool
+isError : TestResult -> Bool
 isError r =
   case r.status of
     Status.Fail ->
@@ -88,7 +88,7 @@ isError r =
 
 -- The crate's report of a failed test.
 @pub
-failedMessage : (r : TestResult) -> String
+failedMessage : TestResult -> String
 failedMessage r =
   let
     arguments = S.join ", " (V.toList r.arguments)
@@ -101,24 +101,24 @@ failedMessage r =
 
 -- A test to run many times: given a generator, one result.
 @pub
-record Property = { run : (g : Gen) -> TestResult ! Random }
+record Property = { run : Gen -> TestResult ! Random }
 
 -- One run of `p`, on `g`.
 @pub
-runProperty : (p : Property) -> (g : Gen) -> TestResult ! Random
+runProperty : Property -> Gen -> TestResult ! Random
 runProperty p g = p.run g
 
-withArguments : (shownArgs : Vector String) -> (r : TestResult) -> TestResult
+withArguments : Vector String -> TestResult -> TestResult
 withArguments shownArgs r = { r | arguments = shownArgs }
 
 -- The first smaller input that still fails, shrunk as far as it goes.
 @terminating
 shrinkFailure
    : {x : Type}
-  -> (a : Arbitrary x)
-  -> (test : (v : x) -> TestResult ! Random)
-  -> (show : (v : x) -> Vector String)
-  -> (value : x)
+  -> Arbitrary x
+  -> (x -> TestResult ! Random)
+  -> (x -> Vector String)
+  -> x
   -> Maybe TestResult ! Random
 shrinkFailure a test show value =
   case findShrink (\(candidate : x) -> isFailure (test candidate)) (shrinkWith a value) of
@@ -133,9 +133,9 @@ shrinkFailure a test show value =
 @pub
 forAllShown
    : {x : Type}
-  -> (a : Arbitrary x)
-  -> (show : (v : x) -> Vector String)
-  -> (test : (v : x) -> TestResult ! Random)
+  -> Arbitrary x
+  -> (x -> Vector String)
+  -> (x -> TestResult ! Random)
   -> Property
 forAllShown a show test =
   Property {
@@ -153,12 +153,7 @@ forAllShown a show test =
 
 -- The property that `test` holds for values of `a`.
 @pub
-forAll
-   : {x : Type}
-  -> Shown x
-  => (a : Arbitrary x)
-  -> (test : (v : x) -> TestResult ! Random)
-  -> Property
+forAll : {x : Type} -> Shown x => Arbitrary x -> (x -> TestResult ! Random) -> Property
 forAll a test = forAllShown a (\(v : x) -> V.singleton (shown v)) test
 
 -- `forAll`, for a test of two arguments, listed separately when it fails.
@@ -167,9 +162,9 @@ forAll2
    : {x y : Type}
   -> Shown x
   => Shown y
-  => (a : Arbitrary x)
-  -> (b : Arbitrary y)
-  -> (test : (v : x) -> (w : y) -> TestResult ! Random)
+  => Arbitrary x
+  -> Arbitrary y
+  -> (x -> y -> TestResult ! Random)
   -> Property
 forAll2 a b test =
   forAllShown (tuple2 a b)
@@ -183,10 +178,10 @@ forAll3
   -> Shown x
   => Shown y
   => Shown z
-  => (a : Arbitrary x)
-  -> (b : Arbitrary y)
-  -> (c : Arbitrary z)
-  -> (test : (v : x) -> (w : y) -> (s : z) -> TestResult ! Random)
+  => Arbitrary x
+  -> Arbitrary y
+  -> Arbitrary z
+  -> (x -> y -> z -> TestResult ! Random)
   -> Property
 forAll3 a b c test =
   forAllShown (tuple3 a b c)
@@ -199,7 +194,7 @@ forAll3 a b c test =
 @pub
 record QuickCheck = { tests : Int, maxTests : Int, minTestsPassed : Int, generator : Gen }
 
-envInt : (name : String) -> (fallback : Int) -> Int ! Process
+envInt : String -> Int -> Int ! Process
 envInt name fallback =
   case getEnv name of
     Just text ->
@@ -212,7 +207,7 @@ envInt name fallback =
 -- `QUICKCHECK_GENERATOR_SIZE` and `QUICKCHECK_MIN_TESTS_PASSED` change: 100
 -- tests, at most 10,000 tries, generator size 100.
 @pub
-quickCheck : (u : ()) -> QuickCheck ! Process
+quickCheck : () -> QuickCheck ! Process
 quickCheck u =
   let
     tests = envInt "QUICKCHECK_TESTS" 100
@@ -227,54 +222,49 @@ quickCheck u =
   }
 
 @pub
-setTests : (n : Int) -> (q : QuickCheck) -> QuickCheck
+setTests : Int -> QuickCheck -> QuickCheck
 setTests n q = { q | tests = n }
 
 @pub
-setMaxTests : (n : Int) -> (q : QuickCheck) -> QuickCheck
+setMaxTests : Int -> QuickCheck -> QuickCheck
 setMaxTests n q = { q | maxTests = n }
 
 @pub
-setMinTestsPassed : (n : Int) -> (q : QuickCheck) -> QuickCheck
+setMinTestsPassed : Int -> QuickCheck -> QuickCheck
 setMinTestsPassed n q = { q | minTestsPassed = n }
 
 @pub
-setGen : (g : Gen) -> (q : QuickCheck) -> QuickCheck
+setGen : Gen -> QuickCheck -> QuickCheck
 setGen g q = { q | generator = g }
 
 -- How many passing tests the settings want.
 @pub
-quickCheckTests : (q : QuickCheck) -> Int
+quickCheckTests : QuickCheck -> Int
 quickCheckTests q = q.tests
 
 -- How many tries the settings allow.
 @pub
-quickCheckMaxTests : (q : QuickCheck) -> Int
+quickCheckMaxTests : QuickCheck -> Int
 quickCheckMaxTests q = q.maxTests
 
 -- How many tests must pass for `quickcheckWith` to.
 @pub
-quickCheckMinTestsPassed : (q : QuickCheck) -> Int
+quickCheckMinTestsPassed : QuickCheck -> Int
 quickCheckMinTestsPassed q = q.minTestsPassed
 
 -- The generator the tests are given.
 @pub
-quickCheckGen : (q : QuickCheck) -> Gen
+quickCheckGen : QuickCheck -> Gen
 quickCheckGen q = q.generator
 
 -- Up to `tests` passing tests, trying at most `maxTests` times: how many
 -- passed, or the first failure, shrunk.
 @pub
-quicktest : (q : QuickCheck) -> (p : Property) -> Result TestResult Int ! Random
+quicktest : QuickCheck -> Property -> Result TestResult Int ! Random
 quicktest q p = quicktestFrom q p 0 0
 
 @terminating
-quicktestFrom
-   : (q : QuickCheck)
-  -> (p : Property)
-  -> (tried : Int)
-  -> (passedSoFar : Int)
-  -> Result TestResult Int ! Random
+quicktestFrom : QuickCheck -> Property -> Int -> Int -> Result TestResult Int ! Random
 quicktestFrom q p tried passedSoFar
   | tried >= q.maxTests or passedSoFar >= q.tests = Ok passedSoFar
   | otherwise =
@@ -288,7 +278,7 @@ quicktestFrom q p tried passedSoFar
 -- `quicktest`, failing the current test with the crate's message if the
 -- property fails or too few tests could be run.
 @pub
-quickcheckWith : (q : QuickCheck) -> (p : Property) -> () ! {Test, Random}
+quickcheckWith : QuickCheck -> Property -> () ! {Test, Random}
 quickcheckWith q p =
   case quicktest q p of
     Err r -> fail (failedMessage r)
@@ -299,5 +289,5 @@ quickcheckWith q p =
 
 -- `quickcheckWith` the defaults.
 @pub
-quickcheck : (p : Property) -> () ! {Test, Random, Process}
+quickcheck : Property -> () ! {Test, Random, Process}
 quickcheck p = quickcheckWith (quickCheck ()) p

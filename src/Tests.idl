@@ -78,7 +78,7 @@ takeFrom n k t acc
 takeShrinks : {a : Type} -> Int -> Shrinks a -> Vector a
 takeShrinks n s = takeFrom n 0 s V.empty
 
-shownShrinks : {a : Type} -> ((x : a) -> String) -> Arbitrary a -> a -> Vector String
+shownShrinks : {a : Type} -> (a -> String) -> Arbitrary a -> a -> Vector String
 shownShrinks show a value = V.map show (takeShrinks 120 (shrinkWith a value))
 
 -- Kind 0: integers of every width.
@@ -104,7 +104,7 @@ intCase i =
 
 -- `m * 2^e`, by doubling or halving, as the generator builds it.
 @terminating
-build : {f : Type} -> Mul f => (two : f) -> (half : f) -> (m : f) -> (e : Int) -> f
+build : {f : Type} -> Mul f => f -> f -> f -> Int -> f
 build two half m e
   | e > 0 = build two half (m * two) (e - 1)
   | e < 0 = build two half (m * half) (e + 1)
@@ -268,13 +268,13 @@ debugResult r =
 pairShown : (Int32, Vector Int32) -> Vector String
 pairShown t = case t of (y, w) -> V.fromList #[display y, vecArg w]
 
-single : Vector Int32 -> ((w : Vector Int32) -> TestResult) -> Property
+single : Vector Int32 -> (Vector Int32 -> TestResult) -> Property
 single v test =
   forAllShown (fixed v (vector int32)) (\(w : Vector Int32) -> V.singleton (vecArg w)) (\(w
      : Vector Int32) ->
     test w)
 
-pair : Int32 -> Vector Int32 -> ((y : Int32) -> (w : Vector Int32) -> TestResult) -> Property
+pair : Int32 -> Vector Int32 -> (Int32 -> Vector Int32 -> TestResult) -> Property
 pair x v test =
   forAllShown (tuple2 (fixed x int32) (fixed v (vector int32))) pairShown (\(t
      : (Int32, Vector Int32)) ->
