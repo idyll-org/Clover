@@ -44,7 +44,7 @@ pick xs fallback =
     Just x -> x
     Nothing -> fallback
 
-below : (n : [] Int) -> Int ! Random
+below : Int -> Int ! Random
 below n = intBetween 0 n
 
 coin : () -> Bool ! Random
@@ -238,33 +238,18 @@ array a = mapArbitrary (\(v : Vector x) -> V.toArray v) (\(l : Array x) -> V.fro
 -- The crate's `UnsignedShrinker`, for any integer type holding `x >= 0`: zero,
 -- then `x` less half of it, less a quarter, and so on.
 @pub
-unsignedShrinks
-   : {n : Type}
-  -> Integer n
-  => PartialOrd n
-  => Sub n
-  => Divide n
-  => (x : [] n)
-  -> Shrinks n
+unsignedShrinks : {n : Type} -> Integer n => PartialOrd n => Sub n => Divide n => n -> Shrinks n
 unsignedShrinks x
   | x == 0 = noShrinks
   | otherwise = More 0 (\(u : ()) -> unsignedFrom x (x / 2))
 
 @terminating
-unsignedFrom
-   : {n : Type}
-  -> Integer n
-  => PartialOrd n
-  => Sub n
-  => Divide n
-  => (x : [] n)
-  -> (i : [] n)
-  -> Shrinks n
+unsignedFrom : {n : Type} -> Integer n => PartialOrd n => Sub n => Divide n => n -> n -> Shrinks n
 unsignedFrom x i
   | x - i < x = More (x - i) (\(u : ()) -> unsignedFrom x (i / 2))
   | otherwise = Done
 
-magnitude : {n : Type} -> Integer n => PartialOrd n => Sub n => (v : [] n) -> n
+magnitude : {n : Type} -> Integer n => PartialOrd n => Sub n => n -> n
 magnitude v
   | v < 0 = 0 - v
   | otherwise = v
@@ -273,15 +258,7 @@ magnitude v
 -- `least`: zero, `x`'s magnitude if `x` is negative, then `x` less half of it,
 -- a quarter, and so on. For `least` itself the crate's sequence never ends.
 @pub
-signedShrinks
-   : {n : Type}
-  -> Integer n
-  => PartialOrd n
-  => Sub n
-  => Divide n
-  => (least : [] n)
-  -> (x : [] n)
-  -> Shrinks n
+signedShrinks : {n : Type} -> Integer n => PartialOrd n => Sub n => Divide n => n -> n -> Shrinks n
 signedShrinks least x
   | x == 0 = noShrinks
   | otherwise =
@@ -298,9 +275,9 @@ signedFrom
   => PartialOrd n
   => Sub n
   => Divide n
-  => (least : [] n)
-  -> (x : [] n)
-  -> (i : [] n)
+  => n
+  -> n
+  -> n
   -> Shrinks n
 signedFrom least x i
   | x == least or magnitude (x - i) < magnitude x =
@@ -393,7 +370,7 @@ uint64 =
 
 -- Rust's `f as i64`: towards zero, saturating, and 0 for NaN.
 @pub
-truncateToInt : (f : [] Float) -> Int
+truncateToInt : Float -> Int
 truncateToInt f
   | isNaN f = 0
   | f >= 9223372036854775807.0 = maxInt
@@ -476,7 +453,7 @@ float32 =
 -- --- text --------------------------------------------------------------------------------
 
 -- 1114111 is 0x10FFFF; 55296 to 57343 (0xD800 to 0xDFFF) are surrogates.
-validScalar : (cp : [] Int) -> Bool
+validScalar : Int -> Bool
 validScalar cp = cp >= 0 and cp <= 1114111 and (cp < 55296 or cp > 57343)
 
 programming : Array Char

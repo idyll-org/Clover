@@ -13,10 +13,10 @@ use Std.String as S
 
 @pub
 trait Shown (a : Type) where
-  shown : (x : [] a) -> String
+  shown : a -> String
   -- What goes between a tuple's parentheses: the value, or a tuple's
   -- items, so that `(1, 2, 3)`, which is `(1, (2, 3))`, is written flat.
-  shownItems : (x : [] a) -> String
+  shownItems : a -> String
   shownItems x = shown x
 
 instance Shown Int where
