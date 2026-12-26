@@ -158,8 +158,7 @@ forAll a test = forAllShown a (\(v : x) -> V.singleton (shown v)) test
 @pub
 forAll2
    : {x y : Type}
-  -> Shown x
-  => Shown y
+  -> (Shown x, Shown y)
   => Arbitrary x
   -> Arbitrary y
   -> (x -> y -> TestResult ! Random)
@@ -173,9 +172,7 @@ forAll2 a b test =
 @pub
 forAll3
    : {x y z : Type}
-  -> Shown x
-  => Shown y
-  => Shown z
+  -> (Shown x, Shown y, Shown z)
   => Arbitrary x
   -> Arbitrary y
   -> Arbitrary z

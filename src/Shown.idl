@@ -61,7 +61,7 @@ instance Shown String where
 instance Shown () where
   shown u = "()"
 
-instance Shown a => Shown b => Shown (a, b) where
+instance (Shown a, Shown b) => Shown (a, b) where
   shown p = "(" ++ shownItems p ++ ")"
   shownItems p = case p of (x, y) -> shown x ++ ", " ++ shownItems y
 
@@ -71,7 +71,7 @@ instance Shown a => Shown (Maybe a) where
       Just x -> "Just(" ++ shown x ++ ")"
       Nothing -> "None"
 
-instance Shown a => Shown b => Shown (Result a b) where
+instance (Shown a, Shown b) => Shown (Result a b) where
   shown r =
     case r of
       Ok x -> "Ok(" ++ shown x ++ ")"
