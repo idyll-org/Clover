@@ -1,4 +1,4 @@
-# clover
+# Clover
 
 Property-based testing for [Idyll](https://github.com/idyll-org/Idyll). You
 state a property, and it is checked on many random inputs. If an input breaks
@@ -43,8 +43,8 @@ firstIsLargest xs =
 
 report : () -> String ! Process
 report u =
-  let settings = quickCheck () in
-  case withSeed 1 (\(v : ()) -> quicktest settings (forAll (vector int) firstIsLargest)) of
+  let settings = quickCheck ()
+  in case withSeed 1 (\(v : ()) -> quicktest settings (forAll (vector int) firstIsLargest)) of
     Ok n -> "passed ${n} tests"
     Err r -> failedMessage r
 -- "[quickcheck] TEST FAILED. Arguments: ([0, 1])"
@@ -52,7 +52,8 @@ report u =
 -- In a test, `quickcheck` fails the test with that message:
 @test
 additionCommutes : () -> () ! {Test, Random, Process}
-additionCommutes u = quickcheck (forAll2 int int (\(x : Int) (y : Int) -> fromBool (x + y == y + x)))
+additionCommutes u =
+  quickcheck (forAll2 int int (\(x : Int) (y : Int) -> fromBool (x + y == y + x)))
 ```
 
 ### Generating and shrinking
@@ -104,8 +105,8 @@ runtime supplies real randomness, as the crate does. Wrap a run in
 Differences from the crate:
 
 - An error inside a test is not caught. Return `error` instead.
-- A generated float's power of two is a whole number, as Idyll's `Std` has no
-  `exp2`.
+- A generated float's power of two is a whole number; the crate's is
+  fractional.
 - A tuple's items are listed flat: Idyll's `(1, (2, 3))` is the same value as
   `(1, 2, 3)`.
 

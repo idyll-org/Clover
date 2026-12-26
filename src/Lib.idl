@@ -1,4 +1,4 @@
--- quickcheck: testing properties on many random inputs, and shrinking a
+-- Clover: testing properties on many random inputs, and shrinking a
 -- failing input to a small one. A port of Rust's `quickcheck` crate, version
 -- 1.0.3.
 --
