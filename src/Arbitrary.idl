@@ -238,18 +238,18 @@ array a = mapArbitrary (\(v : Vector x) -> V.toArray v) (\(l : Array x) -> V.fro
 -- The crate's `UnsignedShrinker`, for any integer type holding `x >= 0`: zero,
 -- then `x` less half of it, less a quarter, and so on.
 @pub
-unsignedShrinks : {n : Type} -> Integer n => PartialOrd n => Sub n => Divide n => n -> Shrinks n
+unsignedShrinks : {n : Type} -> (Integer n, PartialOrd n, Sub n, Divide n) => n -> Shrinks n
 unsignedShrinks x
   | x == 0 = noShrinks
   | otherwise = More 0 (\(u : ()) -> unsignedFrom x (x / 2))
 
 @terminating
-unsignedFrom : {n : Type} -> Integer n => PartialOrd n => Sub n => Divide n => n -> n -> Shrinks n
+unsignedFrom : {n : Type} -> (Integer n, PartialOrd n, Sub n, Divide n) => n -> n -> Shrinks n
 unsignedFrom x i
   | x - i < x = More (x - i) (\(u : ()) -> unsignedFrom x (i / 2))
   | otherwise = Done
 
-magnitude : {n : Type} -> Integer n => PartialOrd n => Sub n => n -> n
+magnitude : {n : Type} -> (Integer n, PartialOrd n, Sub n) => n -> n
 magnitude v
   | v < 0 = 0 - v
   | otherwise = v
@@ -258,7 +258,7 @@ magnitude v
 -- `least`: zero, `x`'s magnitude if `x` is negative, then `x` less half of it,
 -- a quarter, and so on. For `least` itself the crate's sequence never ends.
 @pub
-signedShrinks : {n : Type} -> Integer n => PartialOrd n => Sub n => Divide n => n -> n -> Shrinks n
+signedShrinks : {n : Type} -> (Integer n, PartialOrd n, Sub n, Divide n) => n -> n -> Shrinks n
 signedShrinks least x
   | x == 0 = noShrinks
   | otherwise =
@@ -269,16 +269,7 @@ signedShrinks least x
       else More 0 rest
 
 @terminating
-signedFrom
-   : {n : Type}
-  -> Integer n
-  => PartialOrd n
-  => Sub n
-  => Divide n
-  => n
-  -> n
-  -> n
-  -> Shrinks n
+signedFrom : {n : Type} -> (Integer n, PartialOrd n, Sub n, Divide n) => n -> n -> n -> Shrinks n
 signedFrom least x i
   | x == least or magnitude (x - i) < magnitude x =
     More (x - i) (\(u : ()) -> signedFrom least x (i / 2))
