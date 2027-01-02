@@ -8,6 +8,8 @@
 -- Copyright Andrew Gallant and the quickcheck contributors, and the Idyll
 -- port's authors. Dual-licensed under MIT or the Unlicense: see COPYRIGHT.
 
+use Std.Char as C
+use Std.String as S
 use Std.Num.Float (isNaN)
 use Std.Collections.Vector (Vector)
 use Std.Collections.Vector as V
@@ -448,14 +450,14 @@ validScalar : Int -> Bool
 validScalar cp = cp >= 0 and cp <= 1114111 and (cp < 55296 or cp > 57343)
 
 programming : Array Char
-programming = stringToChars "   \t\n~`!@#\$%^&*()_-=+[]{}:;'\"\\|,<>./?0123456789"
+programming = S.toCharArray "   \t\n~`!@#\$%^&*()_-=+[]{}:;'\"\\|,<>./?0123456789"
 
 -- In hex: 0149, FFF0 to FFFF, 0600 to 0605, 061C, 06DD, 070F, 180E, 110BD,
 -- 1D173, E0001, E0020, E000, E001, EF8FF, F0000, FFFFD, FFFFE, FFFFF, 100000,
 -- 10FFFD, 10FFFE, 10FFFF, 3000, 1680.
 tricky : Array Char
 tricky =
-  V.toArray (V.map (\(c : Int) -> charFromCode c) (V.fromList #[
+  V.toArray (V.map (\(c : Int) -> C.fromCode c) (V.fromList #[
     329,
     65520,
     65521,
@@ -504,25 +506,25 @@ tricky =
 
 @terminating
 bmp : () -> Char ! Random
-bmp u = let cp = below 65536 in if validScalar cp then charFromCode cp else bmp ()
+bmp u = let cp = below 65536 in if validScalar cp then C.fromCode cp else bmp ()
 
 genChar : () -> Char ! Random
 genChar u
-  | mode < 50 = charFromCode (below 176)
+  | mode < 50 = C.fromCode (below 176)
   | mode < 60 = bmp ()
   | mode < 85 = pick (V.fromArray programming) ' '
   | mode < 90 = pick (V.fromArray tricky) ' '
-  | mode < 95 = charFromCode (intBetween 8192 8304)
+  | mode < 95 = C.fromCode (intBetween 8192 8304)
   | otherwise =
-    let cp = below (1114112 - 2048) in charFromCode (if cp >= 55296 then cp + 2048 else cp)
+    let cp = below (1114112 - 2048) in C.fromCode (if cp >= 55296 then cp + 2048 else cp)
   where
     mode = below 100
 
 charShrinks : Char -> Shrinks Char
 charShrinks c =
   filterMapShrinks
-    (\(cp : Int) -> if validScalar cp then Just (charFromCode cp) else Nothing)
-    (unsignedShrinks (charCode c))
+    (\(cp : Int) -> if validScalar cp then Just (C.fromCode cp) else Nothing)
+    (unsignedShrinks (C.code c))
 
 @pub
 char : Arbitrary Char
@@ -533,9 +535,9 @@ string : Arbitrary String
 string =
   Arbitrary {
     arbitrary = \(g : Gen) ->
-      charsToString (V.toArray (V.map (\(i : Int) -> genChar ()) (V.range 0 (collectionSize g)))),
+      S.fromCharArray (V.toArray (V.map (\(i : Int) -> genChar ()) (V.range 0 (collectionSize g)))),
     shrink = \(s : String) ->
       mapShrinks
-        (\(cs : Vector Char) -> charsToString (V.toArray cs))
-        (vectorShrinks charShrinks (V.fromArray (stringToChars s)))
+        (\(cs : Vector Char) -> S.fromCharArray (V.toArray cs))
+        (vectorShrinks charShrinks (V.fromArray (S.toCharArray s)))
   }

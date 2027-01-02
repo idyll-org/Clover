@@ -1,6 +1,7 @@
 -- The port against the crate: every case in `Cases.idl`, whose expected
 -- results came from calling quickcheck itself, plus a few examples.
 
+use Std.Char as C
 use Std.Bool (not)
 use Std.Test (assertEq, assertTrue)
 use Std.Collections.Vector (Vector)
@@ -17,7 +18,7 @@ use Clover.Tester.*
 use Clover.Tester.Status.*
 
 digit : Int -> Int
-digit i = stringByteAt cases i - 48
+digit i = S.byteOrStop cases i - 48
 
 @terminating
 numFrom : Int -> Int -> Int -> Int -> Int
@@ -31,7 +32,7 @@ num i n = (numFrom i n 0 0, i + n)
 
 -- A string, its length first, and where the next field starts.
 str : Int -> (String, Int)
-str i = let len = fst (num i 3) in (stringSlice cases (i + 3) (i + 3 + len), i + 3 + len)
+str i = let len = fst (num i 3) in (S.slice cases (i + 3) (i + 3 + len), i + 3 + len)
 
 @terminating
 strsFrom : Int -> Int -> Int -> Vector String -> (Vector String, Int)
@@ -46,8 +47,8 @@ strs i = let count = num i 3 in strsFrom (fst count) 0 (snd count) V.empty
 @terminating
 digitsFrom : String -> Int -> Int -> Int -> Int
 digitsFrom s sign i acc
-  | i >= stringByteLength s = acc
-  | otherwise = digitsFrom s sign (i + 1) (acc * 10 + sign * (stringByteAt s i - 48))
+  | i >= S.byteLength s = acc
+  | otherwise = digitsFrom s sign (i + 1) (acc * 10 + sign * (S.byteOrStop s i - 48))
 
 -- A decimal integer, perhaps negative, that an `Int` holds.
 decimal : String -> Int
@@ -58,8 +59,8 @@ decimal s
 @terminating
 unsignedFrom : String -> Int -> UInt64 -> UInt64
 unsignedFrom s i acc
-  | i >= stringByteLength s = acc
-  | otherwise = unsignedFrom s (i + 1) (acc * toUInt64 10 + toUInt64 (stringByteAt s i - 48))
+  | i >= S.byteLength s = acc
+  | otherwise = unsignedFrom s (i + 1) (acc * toUInt64 10 + toUInt64 (S.byteOrStop s i - 48))
 
 -- A decimal integer that a `UInt64` holds.
 decimalU64 : String -> UInt64
@@ -152,11 +153,7 @@ charCase i =
   let cp = str i
       expected = strs (snd cp)
       got =
-        cp
-          |> fst
-          |> decimal
-          |> charFromCode
-          |> shownShrinks (\(c : Char) -> display (charCode c)) char
+        cp |> fst |> decimal |> C.fromCode |> shownShrinks (\(c : Char) -> display (C.code c)) char
   in (fst cp, fst expected, got, snd expected)
 
 intsText : Vector Int32 -> String
@@ -334,7 +331,7 @@ check
   -> Vector (String, Vector String, Vector String)
   -> (Int, Vector (String, Vector String, Vector String))
 check one i n bad
-  | i >= stringByteLength cases = (n, bad)
+  | i >= S.byteLength cases = (n, bad)
   | otherwise =
     case runCase one i of
       (input, want, got, next) ->
